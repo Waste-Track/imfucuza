@@ -23,6 +23,7 @@ Smartphone riders need to see jobs, find the household, do the pickup and know w
 - [x] **RDR-3** A rider can take a job from offer to PIN in the app.
 - [x] **RDR-4** History and earnings match the ledger, and history shows no addresses or phone numbers (threat model T12).
 - [ ] **RDR-5** Offers reach a rider with the app closed (push notifications).
+- [x] **RDR-6** A rider application rejects a tricycle plate with no plausible identifier, server-side, with a field-specific 422. The plate is stored upper-cased with single spaces. Allowed characters are letters, digits, spaces and hyphens, and the value must carry at least one letter and one digit.
 
 ## Verify
 
