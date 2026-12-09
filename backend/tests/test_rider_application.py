@@ -96,6 +96,23 @@ def test_the_current_consent_notice_is_required(world):
     assert apply(world, Actor(), consent_version="2020-01-v0").status_code == 422
 
 
+def test_a_plate_with_no_identifier_is_rejected(world):
+    """RDR-6: a plate that is only punctuation is refused server-side."""
+    response = apply(world, Actor(), tricycle_plate="!!")
+
+    assert response.status_code == 422, response.text
+
+
+def test_a_plate_is_normalised_on_apply(world):
+    """RDR-6: a valid plate is stored upper-cased with single spaces."""
+    rider = Actor()
+
+    rider_id = apply(world, rider, tricycle_plate="  gt-291-22  rev ").json()["rider_id"]
+
+    row = world.db.one("select tricycle_plate from engine.riders where id = %s", rider_id)
+    assert row["tricycle_plate"] == "GT-291-22 REV"
+
+
 def test_the_household_sees_the_rider_only_while_the_job_is_under_way(world):
     household = world.household()
     rider = world.rider(offset(HOME, 300))

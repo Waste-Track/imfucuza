@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
@@ -24,6 +25,18 @@ class RiderApplication(BaseModel):
     payout_phone: str | None = None
     tricycle_plate: str = Field(min_length=2, max_length=20)
     work_area: str = Field(min_length=2, max_length=100)
+
+    @field_validator("tricycle_plate")
+    @classmethod
+    def _plate_shape(cls, raw: str) -> str:
+        # Normalise case and spacing, then reject anything that is not a plausible
+        # plate: a value like "!!" passes the length check but carries no identifier.
+        plate = " ".join(raw.strip().upper().split())
+        letters = any(c.isalpha() for c in plate)
+        digits = any(c.isdigit() for c in plate)
+        if not re.fullmatch(r"[A-Z0-9 -]+", plate) or not (letters and digits):
+            raise ValueError("plate must be letters and digits, e.g. M-26-GR 1234")
+        return plate
 
 
 @router.put("/riders/me", status_code=201)
@@ -53,7 +66,7 @@ async def apply(body: RiderApplication, conn: ConnDep, principal: PrincipalDep) 
             phone_e164=phone,
             name=body.name.strip(),
             payout_msisdn=payout,
-            tricycle_plate=body.tricycle_plate.strip().upper(),
+            tricycle_plate=body.tricycle_plate,
             work_area=body.work_area.strip(),
             consent_version=body.consent_version,
         )
