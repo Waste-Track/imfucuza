@@ -28,13 +28,13 @@ Also:
 
 - [x] **MON-1** Each of signals S1 to S6 has a number and a trend on the console.
 - [x] **MON-2** Audit sampling puts a set share of auto-accepted pickups in the review queue. A supervisor's audit verdict on a sampled pickup feeds the S3 false-accept rate.
-- [ ] **MON-3** An alert fires when ticks stop, or when the time to completion passes 2 hours for a day.
+- [x] **MON-3** A supervisor gets an SMS when the day's typical completion passes 2 hours. Ticks-stopped is watched by an external monitor on `/health`, not the Engine (see backend/README).
 - [ ] **MON-4** Repeat household and rider pairings and unusually fast completions are flagged (threat model T8).
 
 ## Verify
 
-Backend: `uv run pytest tests/test_monitoring.py`. MON-1 is covered there (the metrics endpoint, the supervisor guard, and a completed pickup moving S1, S5 and S6). MON-2 is covered in `tests/test_audit_sampling.py`. MON-3 and MON-4 still need their own tests.
+Backend: `uv run pytest tests/test_monitoring.py`. MON-1 is covered there (the metrics endpoint, the supervisor guard, and a completed pickup moving S1, S5 and S6). MON-2 is covered in `tests/test_audit_sampling.py`. MON-3 is covered in `tests/test_alerts.py`. MON-4 still needs its own tests.
 
 ## Open work
 
-- Decide where alerts go (SMS to a supervisor, or email).
+None open. The audit-sampling rate (10%) and the alert channel (SMS to a supervisor) are settled.

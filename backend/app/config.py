@@ -69,6 +69,12 @@ class Settings(BaseSettings):
     # Share of auto-accepted plastic sent to the review queue as an audit sample,
     # so false accepts can be measured (MON-2, signal S3).
     audit_sample_rate: float = Field(0.10, ge=0, le=1)
+    # Where MON-3 alerts go: a supervisor's phone in E.164. Empty switches the
+    # daily alert off. Ticks-stopped is watched by an external monitor, not here.
+    supervisor_alert_phone: str = ""
+    # A slow-day alert needs at least this many completions, so one late pickup
+    # does not page a supervisor (MON-3).
+    completion_alert_min_pickups: int = Field(3, gt=0)
     # How long a rider has to decide on plastic the classifier was unsure about.
     rider_review_s: int = Field(10 * 60, gt=0)
     # Complaints. How long after a pickup a household can complain, when an

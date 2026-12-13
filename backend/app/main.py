@@ -13,6 +13,7 @@ from app import services
 from app.api import errors, households, internal, me, riders, supervisor, ussd, webhooks
 from app.config import get_settings
 from app.db import create_pool
+from app.domain import alerts as _alerts  # noqa: F401  registers the MON-3 alert job handler
 
 
 class _RedactUssdToken(logging.Filter):

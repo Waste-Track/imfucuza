@@ -20,11 +20,9 @@ Split into four PRs, one per requirement. PR1 is unblocked. PR2 and PR3 each nee
 
 ## PR3 — Alerts (MON-3)
 
-Blocked on: alert-destination decision (SMS to a supervisor, or email).
-
-- [ ] Alert when ticks stop.
-- [ ] Alert when time-to-completion passes 2 hours for a day.
-- [ ] Tests naming MON-3.
+- [x] Alert when ticks stop: an external monitor watches /health's last_tick_at (documented), since an in-Engine check dies with the scheduler.
+- [x] Alert when time-to-completion passes 2 hours for a day.
+- [x] Tests naming MON-3.
 
 ## PR4 — Collusion and fast-completion flags (MON-4)
 
