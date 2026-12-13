@@ -21,21 +21,20 @@ A monitoring page in the supervisor console, built from the event log and ledger
 | S6 | Time from request to completion, by zone and time of day | Pickup events |
 
 Also:
-- **Audit sampling.** A share of auto-accepted plastic goes to the review queue, so false accepts can be measured.
+- **Audit sampling.** 1 in 10 auto-accepted pickups goes to the review queue (`AUDIT_SAMPLE_RATE`). A supervisor records an audit verdict on it, and a verdict of reject counts as a false accept (S3).
 - **Engine health.** Last tick time, job queue backlog, and failed provider calls.
 
 ## Requirements
 
 - [x] **MON-1** Each of signals S1 to S6 has a number and a trend on the console.
-- [ ] **MON-2** Audit sampling puts a set share of auto-accepted pickups in the review queue.
+- [x] **MON-2** Audit sampling puts a set share of auto-accepted pickups in the review queue. A supervisor's audit verdict on a sampled pickup feeds the S3 false-accept rate.
 - [ ] **MON-3** An alert fires when ticks stop, or when the time to completion passes 2 hours for a day.
 - [ ] **MON-4** Repeat household and rider pairings and unusually fast completions are flagged (threat model T8).
 
 ## Verify
 
-Backend: `uv run pytest tests/test_monitoring.py`. MON-1 is covered there (the metrics endpoint, the supervisor guard, and a completed pickup moving S1, S5 and S6). MON-2 to MON-4 still need their own tests before they're ticked.
+Backend: `uv run pytest tests/test_monitoring.py`. MON-1 is covered there (the metrics endpoint, the supervisor guard, and a completed pickup moving S1, S5 and S6). MON-2 is covered in `tests/test_audit_sampling.py`. MON-3 and MON-4 still need their own tests.
 
 ## Open work
 
-- Decide the audit sampling rate.
 - Decide where alerts go (SMS to a supervisor, or email).

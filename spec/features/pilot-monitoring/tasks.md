@@ -13,11 +13,10 @@ Split into four PRs, one per requirement. PR1 is unblocked. PR2 and PR3 each nee
 
 ## PR2 — Audit sampling (MON-2)
 
-Blocked on: audit-sampling rate decision.
-
-- [ ] Route a set share of auto-accepted plastic pickups into `review_items.type='audit_sample'`.
-- [ ] Setting for the rate in `policy.md`.
-- [ ] Tests naming MON-2. S3 numbers become meaningful once this runs.
+- [x] Route a set share of auto-accepted plastic pickups into `review_items.type='audit_sample'`.
+- [x] Setting for the rate in `policy.md`.
+- [x] Audit verdict endpoint so a supervisor's opinion on a sampled auto-accept feeds S3.
+- [x] Tests naming MON-2. S3 numbers become meaningful once this runs.
 
 ## PR3 — Alerts (MON-3)
 

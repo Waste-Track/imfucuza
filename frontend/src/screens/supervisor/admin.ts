@@ -166,9 +166,10 @@ export type Metrics = {
   };
   s3_false_rates: {
     pending: boolean;
+    sampled: number;
     audited: number;
     false_accepts: number;
-    false_rejects: number;
+    false_rejects: number | null;
     false_accept_rate: number | null;
     false_reject_rate: number | null;
     note: string;
@@ -270,6 +271,12 @@ export const admin = {
   shopReport: (month: string) => request<ShopReportRow[]>(`${A}/shops/redeemed`, { query: { month } }),
 
   metrics: (windowDays = 14) => request<Metrics>(`${A}/metrics`, { query: { window_days: windowDays } }),
+
+  auditVerdict: (pickupId: string, agree: boolean, note: string) =>
+    request<{ decision: string }>(`${A}/pickups/${pickupId}/audit`, {
+      method: "POST",
+      json: { agree, note },
+    }),
 };
 
 export function ago(iso: string, now = Date.now()): string {
