@@ -33,9 +33,11 @@ def test_metrics_returns_every_signal(world):
         "s6_completion",
         "flags",
         "engine_health",
+        "activity",
     ):
         assert key in metrics, key
     assert metrics["window_days"] == 14
+    assert isinstance(metrics["activity"], list)
     assert "pending" in metrics["s3_false_rates"]
     assert set(metrics["s5_delivery"]) == {"sms", "ussd"}
     assert "pending_jobs" in metrics["engine_health"]
@@ -102,3 +104,18 @@ def test_flags_surface_fast_completions_and_repeat_pairings(world, monkeypatch):
     assert flags["min_pairings"] == 1
     assert str(pickup_id) in {f["pickup_id"] for f in flags["fast_completions"]}
     assert any(p["pickups"] >= 1 for p in flags["repeat_pairings"])
+
+
+def test_activity_log_lists_recent_events(world):
+    """MON-1: the dashboard carries a detailed activity feed, newest first."""
+    supervisor = world.supervisor()
+    household = world.household()
+    world.plastic_pickup(household, "pet")
+
+    activity = world.client.get("/v1/admin/metrics", headers=supervisor.headers).json()["activity"]
+    assert len(activity) > 0
+    first = activity[0]
+    assert set(first) >= {"at", "name", "actor", "pickup_id", "payload"}
+    assert any(e["name"] == "pickup.requested" for e in activity)
+    stamps = [e["at"] for e in activity]
+    assert stamps == sorted(stamps, reverse=True)

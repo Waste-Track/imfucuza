@@ -23,10 +23,11 @@ A monitoring page in the supervisor console, built from the event log and ledger
 Also:
 - **Audit sampling.** 1 in 10 auto-accepted pickups goes to the review queue (`AUDIT_SAMPLE_RATE`). A supervisor records an audit verdict on it, and a verdict of reject counts as a false accept (S3).
 - **Engine health.** Last tick time, job queue backlog, and failed provider calls.
+- **Activity log.** A detailed feed of the newest event-log rows in the window, alongside the aggregate signals, so a supervisor can read what actually happened, not just the totals.
 
 ## Requirements
 
-- [x] **MON-1** Each of signals S1 to S6 has a number and a trend on the console.
+- [x] **MON-1** Each of signals S1 to S6 has a number and a trend on the console, with a detailed activity log of recent events alongside them.
 - [x] **MON-2** Audit sampling puts a set share of auto-accepted pickups in the review queue. A supervisor's audit verdict on a sampled pickup feeds the S3 false-accept rate.
 - [x] **MON-3** A supervisor gets an SMS when the day's typical completion passes 2 hours. Ticks-stopped is watched by an external monitor on `/health`, not the Engine (see backend/README).
 - [x] **MON-4** Repeat household and rider pairings and unusually fast completions are flagged on the dashboard (threat model T8).

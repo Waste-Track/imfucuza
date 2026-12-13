@@ -413,6 +413,33 @@ class Dashboard:
     last_tick_at: datetime | None
 
 
+async def recent_events(conn: Conn, days: int, *, limit: int = 100) -> list[dict[str, Any]]:
+    """The newest rows of the append-only event log, for a detailed activity
+    feed alongside the aggregate signals (MON-1). Read-only, newest first."""
+    rows = await _rows(
+        conn,
+        """
+        select occurred_at, name, actor_type, pickup_id, payload
+          from engine.events
+         where occurred_at >= now() - make_interval(days => %s)
+         order by occurred_at desc
+         limit %s
+        """,
+        days,
+        limit,
+    )
+    return [
+        {
+            "at": r["occurred_at"],
+            "name": r["name"],
+            "actor": r["actor_type"],
+            "pickup_id": str(r["pickup_id"]) if r["pickup_id"] else None,
+            "payload": r["payload"] or {},
+        }
+        for r in rows
+    ]
+
+
 async def dashboard(
     conn: Conn, *, window_days: int, last_tick_at: datetime | None
 ) -> dict[str, Any]:
@@ -427,4 +454,5 @@ async def dashboard(
         "s6_completion": await s6_completion(conn, window_days),
         "flags": await flags(conn, window_days),
         "engine_health": await engine_health(conn, last_tick_at),
+        "activity": await recent_events(conn, window_days),
     }
