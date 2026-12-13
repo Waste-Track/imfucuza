@@ -141,6 +141,25 @@ async def check_material(
     return {"decision": decision}
 
 
+class AuditVerdict(BaseModel):
+    agree: bool
+    note: str = Field(min_length=3, max_length=500)
+
+
+@router.post("/pickups/{pickup_id}/audit")
+async def audit_pickup(
+    pickup_id: UUID, body: AuditVerdict, conn: ConnDep, supervisor: SupervisorDep
+) -> dict:
+    """Record an audit opinion on an auto-accepted pickup (MON-2, signal S3)."""
+    decision = await _found(
+        plastic.audit_verdict(
+            conn, pickup_id, supervisor_id=supervisor.id, agree=body.agree, note=body.note
+        ),
+        "audit sample",
+    )
+    return {"decision": decision}
+
+
 # Riders and payouts --------------------------------------------------------------
 
 

@@ -35,6 +35,7 @@ The rules the product enforces: fees, who gets paid when, limits on supervisors,
 | Classifier rejects | Confidence 0.80 or above (`VERIFY_REJECT_AT`) |
 | In between | The rider decides within 10 minutes (`RIDER_REVIEW_S`) |
 | Rider doesn't decide, or the classifier is down | Collect anyway. A supervisor checks the photo before the points and the rider's pay count |
+| Audit sampling | 1 in 10 auto-accepted pickups goes to the review queue so false accepts can be measured (`AUDIT_SAMPLE_RATE`, signal S3) |
 | Policy version | Change `VERIFICATION_POLICY_VERSION` whenever a threshold changes, so every decision records the rules it was made under |
 
 The thresholds are placeholders until there is labelled pilot data. How they will be calibrated is in the [scope specification](README.md#4-intelligent-experience).

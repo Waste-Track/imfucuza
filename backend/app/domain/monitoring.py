@@ -111,27 +111,56 @@ async def s2_override(conn: Conn, days: int) -> dict[str, Any]:
 
 
 async def s3_false_rates(conn: Conn, days: int) -> dict[str, Any]:
-    """False-accept and false-reject on audited samples. Needs MON-2 audit
-    sampling to have a meaningful denominator, so it reports pending until then."""
-    audited = await _one(
+    """False-accept rate on audited samples (MON-2, signal S3).
+
+    Audit sampling draws auto-accepted pickups. A supervisor's audit verdict of
+    'reject' on one is a false accept. We only sample auto-accepts, so this
+    measures false accepts; false rejects would need auto-rejects to be sampled
+    too, which is not done, so that rate stays null.
+    """
+    sampled = await _one(
         conn,
         """
-        select count(*) as n
+        select count(distinct pickup_id) as n
           from engine.review_items
          where type = 'audit_sample'
            and created_at >= now() - make_interval(days => %s)
         """,
         days,
     )
-    n = audited.get("n", 0)
+    verdicts = await _one(
+        conn,
+        """
+        with sampled as (
+            select distinct pickup_id
+              from engine.review_items
+             where type = 'audit_sample'
+               and created_at >= now() - make_interval(days => %s)
+        ),
+        latest as (
+            select distinct on (v.pickup_id) v.pickup_id, v.decision
+              from engine.verification_decisions v
+              join sampled s on s.pickup_id = v.pickup_id
+             where v.stage = 'supervisor'
+             order by v.pickup_id, v.id desc
+        )
+        select count(*) as audited,
+               count(*) filter (where decision = 'reject') as false_accepts
+          from latest
+        """,
+        days,
+    )
+    audited = verdicts.get("audited", 0)
+    false_accepts = verdicts.get("false_accepts", 0)
     return {
-        "pending": n == 0,
-        "audited": n,
-        "false_accepts": 0,
-        "false_rejects": 0,
-        "false_accept_rate": None,
+        "pending": sampled.get("n", 0) == 0,
+        "sampled": sampled.get("n", 0),
+        "audited": audited,
+        "false_accepts": false_accepts,
+        "false_rejects": None,
+        "false_accept_rate": _rate(false_accepts, audited),
         "false_reject_rate": None,
-        "note": "audit sampling (MON-2) feeds this signal",
+        "note": "audit sampling covers auto-accepts, so it measures false accepts",
     }
 
 

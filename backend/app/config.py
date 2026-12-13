@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     # Lower when the household took the photo for a feature-phone rider.
     plastic_household_review_above_g: int = Field(5_000, gt=0)
     plastic_pickups_per_day: int = Field(2, gt=0)
+    # Share of auto-accepted plastic sent to the review queue as an audit sample,
+    # so false accepts can be measured (MON-2, signal S3).
+    audit_sample_rate: float = Field(0.10, ge=0, le=1)
     # How long a rider has to decide on plastic the classifier was unsure about.
     rider_review_s: int = Field(10 * 60, gt=0)
     # Complaints. How long after a pickup a household can complain, when an

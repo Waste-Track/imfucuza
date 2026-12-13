@@ -265,6 +265,7 @@ function Actions({ detail, onDone }: { detail: ReviewDetail; onDone: () => void 
   const noteOk = note.trim().length >= 3;
   const complaint = detail.item.type === "household_complaint" || p.status === "disputed";
   const material = p.offering === "plastic" && p.status === "awaiting_pin" && detail.item.type === "manual_verification";
+  const audit = detail.item.type === "audit_sample";
   const canMove = ["pending_dispatch", "offered", "assigned"].includes(p.status);
   const canCancel = ["pending_dispatch", "offered", "assigned", "arrived", "location_issue", "awaiting_pin", "verifying", "rider_review", "awaiting_payment"].includes(p.status);
 
@@ -282,6 +283,17 @@ function Actions({ detail, onDone }: { detail: ReviewDetail; onDone: () => void 
           </Button>
           <Button disabled={!noteOk} busy={action.busy} onClick={() => run("Plastic accepted.", () => admin.checkMaterial(p.id, true, note.trim()))}>
             Accept plastic
+          </Button>
+        </div>
+      )}
+
+      {audit && (
+        <div className="stack-row">
+          <Button variant="danger" disabled={!noteOk} busy={action.busy} onClick={() => run("Logged as a false accept.", () => admin.auditVerdict(p.id, false, note.trim()))}>
+            Mark false accept
+          </Button>
+          <Button disabled={!noteOk} busy={action.busy} onClick={() => run("Auto-accept confirmed.", () => admin.auditVerdict(p.id, true, note.trim()))}>
+            Accept was right
           </Button>
         </div>
       )}

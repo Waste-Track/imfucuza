@@ -6,6 +6,7 @@ Nothing earns pay automatically on a check the Engine can't trust: an
 unusable reply, a photo that may be reused, a heavy load, a rider overriding
 the check or not answering all send the pickup to a supervisor."""
 
+import secrets
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -457,6 +458,24 @@ async def _accept(
     await pickup_flow.await_pin(conn, pickup["id"], result.version)
     if actor_type != "rider":
         await _tell_ussd_rider_to_collect(conn, pickup, "The plastic was accepted.")
+    if actor_type == "system":
+        await _maybe_audit_sample(conn, pickup)
+
+
+async def _maybe_audit_sample(conn: Conn, pickup: dict) -> None:
+    """Send a share of auto-accepted plastic to the review queue as an audit
+    sample, so false accepts can be measured (MON-2, signal S3)."""
+    # Statistical sampling, not a security decision, but secrets keeps the draw
+    # unpredictable and the linter happy.
+    if secrets.randbelow(10_000) >= round(get_settings().audit_sample_rate * 10_000):
+        return
+    await review.open_item(
+        conn,
+        "audit_sample",
+        pickup_id=pickup["id"],
+        household_id=pickup.get("household_id"),
+        payload={"reason": "audit of an auto-accepted pickup"},
+    )
 
 
 async def _reject(
@@ -651,6 +670,52 @@ async def balance(conn: Conn, household_id: UUID) -> dict[str, int]:
     available = await ledger.balance(conn, ledger.Account(ledger.POINTS_AVAILABLE, household_id))
     pending = await ledger.balance(conn, ledger.Account(ledger.POINTS_PENDING, household_id))
     return {"available": available, "pending": pending}
+
+
+async def audit_verdict(
+    conn: Conn, pickup_id: UUID, *, supervisor_id: UUID, agree: bool, note: str
+) -> str | None:
+    """Record a supervisor's opinion on an auto-accepted pickup drawn for audit
+    (MON-2, signal S3). It does not change the pickup or the ledger: the pickup
+    was already accepted. 'agree' means the auto-accept looked right; disagreeing
+    marks a false accept. Returns None if there is no open audit sample here."""
+    cur = await conn.execute(
+        """
+        update engine.review_items
+           set status = 'resolved', resolved_at = now(), resolved_by = %s,
+               resolution = %s, assigned_to = %s
+         where pickup_id = %s and type = 'audit_sample' and status = 'open'
+         returning id
+        """,
+        (supervisor_id, note, supervisor_id, pickup_id),
+    )
+    if await cur.fetchone() is None:
+        return None
+    pickup = await _pickup(conn, pickup_id)
+    cur = await conn.execute(
+        "select id from engine.pickup_photos where pickup_id = %s order by created_at desc limit 1",
+        (pickup_id,),
+    )
+    photo = await cur.fetchone()
+    decision = "accept" if agree else "reject"
+    await _log(
+        conn,
+        pickup,
+        photo["id"] if photo else None,
+        "supervisor",
+        decision,
+        reason=note,
+        actor_id=supervisor_id,
+    )
+    await events.record(
+        conn,
+        "audit.verified",
+        actor_type="supervisor",
+        actor_id=supervisor_id,
+        pickup_id=pickup_id,
+        payload={"agree": agree},
+    )
+    return decision
 
 
 # A supervisor decides ------------------------------------------------------------
