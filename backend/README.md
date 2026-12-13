@@ -60,6 +60,8 @@ Supabase Cron calls `POST /internal/tick` every 10 seconds, which runs every tim
 
 Until both secrets exist the schedule runs but sends nothing, as it does locally. Cron's own history shows success either way, since it only queues the request. To see whether ticks land, watch `last_tick_at` on `/health`, or run `select status_code, error_msg, count(*), max(created) from net._http_response group by 1, 2` for the last 6 hours.
 
+For MON-3, point an external uptime monitor at `/health` and alert when `last_tick_at` is missing or older than a few minutes. The Engine cannot raise this itself: the check would run inside a tick, so a dead scheduler would silence it. The daily slow-completion alert does run in the Engine, enqueued by Supabase Cron (`monitoring-completion-alert`) and sent to `SUPERVISOR_ALERT_PHONE`.
+
 To rotate the secret, deploy the new `INTERNAL_SECRET` to Render, then update `engine_internal_secret` on the Vault page straight away. Ticks in between get a 401 and the next one 10 seconds later succeeds.
 
 To have Cron tick a local server, set `engine_tick_url` to `http://host.docker.internal:8000/internal/tick`, since pg_net runs inside the database container. Tests refuse to start until that secret is deleted again.
