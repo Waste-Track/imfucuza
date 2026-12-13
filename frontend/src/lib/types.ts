@@ -54,6 +54,25 @@ export type PickupView = {
   completed_at: string | null;
 };
 
+export type TrackedRider = {
+  name: string | null;
+  phone: string | null;
+  lat: number;
+  lng: number;
+  distance_m: number;
+  eta_minutes: number;
+  source: string;
+  age_s: number;
+};
+
+export type TrackingView = {
+  status: PickupStatus;
+  pickup: { lat: number; lng: number };
+  radius_m: number;
+  rider: TrackedRider | null;
+  riders_nearby: { lat: number; lng: number; distance_m: number }[];
+};
+
 export type PlasticType = "pet" | "hdpe" | "pp" | "mixed_plastic";
 
 export type Points = { available: number; pending: number };
