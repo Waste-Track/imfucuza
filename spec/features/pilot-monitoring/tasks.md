@@ -26,6 +26,6 @@ Split into four PRs, one per requirement. PR1 is unblocked. PR2 and PR3 each nee
 
 ## PR4 — Collusion and fast-completion flags (MON-4)
 
-- [ ] Flag repeat household/rider pairings (threat model T8).
-- [ ] Flag unusually fast completions, against a configurable threshold.
-- [ ] Surface flags on the dashboard. Tests naming MON-4.
+- [x] Flag repeat household/rider pairings (threat model T8).
+- [x] Flag unusually fast completions, against a configurable threshold.
+- [x] Surface flags on the dashboard. Tests naming MON-4.

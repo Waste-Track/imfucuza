@@ -5,6 +5,7 @@ the main thing worth proving for read-only aggregation. The flow test drives one
 plastic pickup to completion and checks it moves the signals it should.
 """
 
+from app.config import get_settings
 from tests.flow import HOME, offset
 
 
@@ -30,6 +31,7 @@ def test_metrics_returns_every_signal(world):
         "s4_disputes",
         "s5_delivery",
         "s6_completion",
+        "flags",
         "engine_health",
     ):
         assert key in metrics, key
@@ -78,3 +80,25 @@ def test_a_completed_pickup_shows_up_in_the_signals(world):
     assert _s1_total(after) > _s1_total(before)
     # S5: the run sent SMS to the household and rider.
     assert after["s5_delivery"]["sms"]["sent"] > before["s5_delivery"]["sms"]["sent"]
+
+
+def test_flags_surface_fast_completions_and_repeat_pairings(world, monkeypatch):
+    """MON-4: a fast completion and a household/rider pairing are flagged."""
+    monkeypatch.setenv("COLLUSION_MIN_PAIRINGS", "1")
+    monkeypatch.setenv("FAST_COMPLETION_MINUTES", "60")
+    get_settings.cache_clear()
+    supervisor = world.supervisor()
+    household = world.household()
+    rider = world.rider(offset(HOME, 300))
+    pickup_id = world.plastic_pickup(household, "pet")
+    world.weigh_at_the_door(rider, pickup_id, weight_g=4200)
+    world.client.post(
+        f"/v1/pickups/{pickup_id}/confirm",
+        headers=household.headers,
+        json={"pin": world.pin_sent_to(household)},
+    )
+
+    flags = world.client.get("/v1/admin/metrics", headers=supervisor.headers).json()["flags"]
+    assert flags["min_pairings"] == 1
+    assert str(pickup_id) in {f["pickup_id"] for f in flags["fast_completions"]}
+    assert any(p["pickups"] >= 1 for p in flags["repeat_pairings"])

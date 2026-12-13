@@ -75,6 +75,11 @@ class Settings(BaseSettings):
     # A slow-day alert needs at least this many completions, so one late pickup
     # does not page a supervisor (MON-3).
     completion_alert_min_pickups: int = Field(3, gt=0)
+    # MON-4 flags (threat model T8). A household and rider completing this many
+    # pickups together in the window is flagged, as are completions faster than
+    # the fast-completion threshold.
+    collusion_min_pairings: int = Field(5, gt=0)
+    fast_completion_minutes: int = Field(15, gt=0)
     # How long a rider has to decide on plastic the classifier was unsure about.
     rider_review_s: int = Field(10 * 60, gt=0)
     # Complaints. How long after a pickup a household can complain, when an

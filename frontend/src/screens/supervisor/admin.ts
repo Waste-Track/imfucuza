@@ -194,6 +194,18 @@ export type Metrics = {
     by_zone: { zone_id: number | null; completed: number; median_minutes: number | null; over_target: number }[];
     trend: { day: string; completed: number; median_minutes: number | null }[];
   };
+  flags: {
+    min_pairings: number;
+    fast_under_minutes: number;
+    repeat_pairings: { household_id: string; rider_id: string; rider_name: string | null; pickups: number }[];
+    fast_completions: {
+      pickup_id: string;
+      household_id: string;
+      rider_id: string | null;
+      minutes: number;
+      completed_at: string;
+    }[];
+  };
   engine_health: {
     last_tick_at: string | null;
     pending_jobs: number;

@@ -15,7 +15,7 @@ One folder per feature. Each has a `spec.md`. Add more files to the folder as ne
 | [Disputes and complaints](complaints/spec.md) | Shipped |
 | [Supervisor console](supervisor-console/spec.md) | Shipped |
 | [Rider payouts](rider-payouts/spec.md) | Shipped (sent by hand) |
-| [Pilot monitoring](pilot-monitoring/spec.md) | Planned |
+| [Pilot monitoring](pilot-monitoring/spec.md) | Done |
 
 ## Writing a spec
 
