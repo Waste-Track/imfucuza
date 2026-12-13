@@ -674,11 +674,12 @@ async def balance(conn: Conn, household_id: UUID) -> dict[str, int]:
 
 async def audit_verdict(
     conn: Conn, pickup_id: UUID, *, supervisor_id: UUID, agree: bool, note: str
-) -> str | None:
+) -> str:
     """Record a supervisor's opinion on an auto-accepted pickup drawn for audit
     (MON-2, signal S3). It does not change the pickup or the ledger: the pickup
     was already accepted. 'agree' means the auto-accept looked right; disagreeing
-    marks a false accept. Returns None if there is no open audit sample here."""
+    marks a false accept. Raises LookupError if there is no open audit sample
+    here, so the API surfaces a 404."""
     cur = await conn.execute(
         """
         update engine.review_items
@@ -690,7 +691,7 @@ async def audit_verdict(
         (supervisor_id, note, supervisor_id, pickup_id),
     )
     if await cur.fetchone() is None:
-        return None
+        raise LookupError("no open audit sample for this pickup")
     pickup = await _pickup(conn, pickup_id)
     cur = await conn.execute(
         "select id from engine.pickup_photos where pickup_id = %s order by created_at desc limit 1",
