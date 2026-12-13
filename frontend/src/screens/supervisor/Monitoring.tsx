@@ -1,0 +1,203 @@
+import { useState } from "react";
+import { Card, Loading } from "../../components/ui";
+import { usePoll } from "../../lib/usePoll";
+import type { Metrics } from "./admin";
+import { admin, when } from "./admin";
+import { Page } from "./Console";
+
+const WINDOWS = [7, 14, 30];
+
+/** Pilot monitoring (MON-1): the six signals plus engine health. */
+export function Monitoring() {
+  const [days, setDays] = useState(14);
+  const { data, error, loading } = usePoll(() => admin.metrics(days), 60_000, [days]);
+
+  return (
+    <Page
+      title="Monitoring"
+      intro="Pickup speed, trust, and classifier drift over the pilot."
+      actions={
+        <div className="seg" role="group" aria-label="Time window">
+          {WINDOWS.map((d) => (
+            <button key={d} className={d === days ? "seg-on" : ""} onClick={() => setDays(d)}>
+              {d}d
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {loading && !data && <Loading label="Loading metrics" />}
+      {error && !data && <p className="muted">Could not load metrics. Retrying.</p>}
+      {data && <Signals m={data} />}
+    </Page>
+  );
+}
+
+function Signals({ m }: { m: Metrics }) {
+  const health = m.engine_health;
+  return (
+    <div className="dash">
+      <Section title="Engine health">
+        <div className="grid-4">
+          <Stat label="Last tick" value={health.last_tick_at ? when(health.last_tick_at) : "never"} />
+          <Stat label="Jobs waiting" value={health.pending_jobs} />
+          <Stat label="Jobs in error" value={health.jobs_in_error} tone={health.jobs_in_error ? "amber" : undefined} />
+          <Stat label="Jobs failed" value={health.failed_jobs} tone={health.failed_jobs ? "amber" : undefined} />
+        </div>
+      </Section>
+
+      <Section title="S6 · Time to completion" note={`Target ${m.s6_completion.target_minutes} min`}>
+        <div className="grid-3">
+          <Stat label="Median" value={fmtMin(m.s6_completion.median_minutes)} />
+          <Stat label="Completed" value={m.s6_completion.completed} />
+          <Stat label="Over target" value={pct(m.s6_completion.over_target_rate)} tone={over(m.s6_completion.over_target_rate)} />
+        </div>
+        <Spark points={m.s6_completion.trend.map((t) => t.median_minutes)} label="median minutes" />
+      </Section>
+
+      <Section title="S1 · Classifier confidence" note="By declared plastic type">
+        <Bars rows={m.s1_confidence.by_type.map((t) => ({ label: t.declared_type, value: t.avg_confidence, extra: `${t.n}` }))} max={1} asPct />
+        <Spark points={m.s1_confidence.trend.map((t) => t.avg_confidence)} label="avg confidence" />
+      </Section>
+
+      <Section title="S2 · Rider overrides" note={`Overall ${pct(m.s2_override.overall_rate)} of ${m.s2_override.decisions} decisions`}>
+        {m.s2_override.by_rider.length === 0 ? (
+          <p className="muted">No rider decisions in this window.</p>
+        ) : (
+          <Bars
+            rows={m.s2_override.by_rider.slice(0, 8).map((r) => ({
+              label: r.rider_name ?? "Unknown rider",
+              value: r.rate,
+              extra: `${r.overrides}/${r.decisions}`,
+            }))}
+            max={1}
+            asPct
+          />
+        )}
+      </Section>
+
+      <Section title="S4 · Disputes" note={`${pct(m.s4_disputes.rate)} of ${m.s4_disputes.completed} completed`}>
+        <div className="grid-3">
+          <Stat label="Raised" value={m.s4_disputes.raised} />
+          <Stat label="Completed" value={m.s4_disputes.completed} />
+          <Stat label="Rate" value={pct(m.s4_disputes.rate)} />
+        </div>
+        {m.s4_disputes.by_outcome.length > 0 && (
+          <ul className="dash-list">
+            {m.s4_disputes.by_outcome.map((o, i) => (
+              <li key={i}>
+                <span>{o.outcome.replace("_", " ")}</span>
+                <span className="muted">
+                  {o.status} · {o.n}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title="S5 · Delivery">
+        <div className="grid-4">
+          <Stat label="SMS delivered" value={pct(m.s5_delivery.sms.delivery_rate)} />
+          <Stat label="SMS sent" value={m.s5_delivery.sms.sent} />
+          <Stat label="SMS failed" value={m.s5_delivery.sms.failed} tone={m.s5_delivery.sms.failed ? "amber" : undefined} />
+          <Stat
+            label="USSD response"
+            value={m.s5_delivery.ussd.pending ? "pending" : pct(m.s5_delivery.ussd.response_rate)}
+          />
+        </div>
+        {m.s5_delivery.ussd.pending && <p className="muted">USSD has no data until a gateway is live.</p>}
+      </Section>
+
+      <Section title="S3 · False accept / reject">
+        {m.s3_false_rates.pending ? (
+          <Card tone="cream">
+            <p>
+              Pending. Needs audit sampling (MON-2) to put a share of auto-accepts in the review queue before
+              false-accept and false-reject rates can be measured.
+            </p>
+          </Card>
+        ) : (
+          <div className="grid-3">
+            <Stat label="Audited" value={m.s3_false_rates.audited} />
+            <Stat label="False accept" value={pct(m.s3_false_rates.false_accept_rate)} />
+            <Stat label="False reject" value={pct(m.s3_false_rates.false_reject_rate)} />
+          </div>
+        )}
+      </Section>
+    </div>
+  );
+}
+
+function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section className="dash-section">
+      <header>
+        <h2>{title}</h2>
+        {note && <span className="muted">{note}</span>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string | number; tone?: "amber" }) {
+  return (
+    <div className={`stat ${tone === "amber" ? "stat-amber" : ""}`}>
+      <div className="stat-value">{value}</div>
+      <div className="stat-label">{label}</div>
+    </div>
+  );
+}
+
+function Bars({ rows, max, asPct }: { rows: { label: string; value: number | null; extra?: string }[]; max: number; asPct?: boolean }) {
+  if (rows.length === 0) return <p className="muted">No data yet.</p>;
+  return (
+    <div className="bars">
+      {rows.map((r, i) => (
+        <div className="bar-row" key={i}>
+          <span className="bar-label">{r.label}</span>
+          <span className="bar-track">
+            <span className="bar-fill" style={{ width: `${((r.value ?? 0) / max) * 100}%` }} />
+          </span>
+          <span className="bar-value">
+            {asPct ? pct(r.value) : (r.value ?? "–")}
+            {r.extra && <span className="muted"> {r.extra}</span>}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A tiny inline line chart. No dependency: just an SVG polyline. */
+function Spark({ points, label }: { points: (number | null)[]; label: string }) {
+  const values = points.filter((p): p is number => p !== null);
+  if (values.length < 2) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const w = 320;
+  const h = 44;
+  const step = w / (values.length - 1);
+  const d = values.map((v, i) => `${i * step},${h - ((v - min) / span) * h}`).join(" ");
+  return (
+    <svg className="spark" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${label} trend`} preserveAspectRatio="none">
+      <polyline points={d} fill="none" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
+function pct(rate: number | null): string {
+  return rate === null ? "–" : `${Math.round(rate * 100)}%`;
+}
+
+function over(rate: number | null): "amber" | undefined {
+  return rate !== null && rate > 0.2 ? "amber" : undefined;
+}
+
+function fmtMin(minutes: number | null): string {
+  if (minutes === null) return "–";
+  if (minutes < 90) return `${Math.round(minutes)} min`;
+  return `${(minutes / 60).toFixed(1)} h`;
+}

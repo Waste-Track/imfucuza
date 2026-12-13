@@ -2,14 +2,14 @@ from datetime import date, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Path, Query, status
+from fastapi import APIRouter, HTTPException, Path, Query, Request, status
 from psycopg import errors
 from pydantic import BaseModel, Field, field_validator
 
 from app.api.deps import SupervisorDep
 from app.config import get_settings
 from app.db import ConnDep
-from app.domain import complaints, people, plastic, rewards, supervision
+from app.domain import complaints, monitoring, people, plastic, rewards, supervision
 
 router = APIRouter(prefix="/v1/admin", tags=["supervisor"])
 
@@ -492,3 +492,18 @@ async def reject_complaint_decision(
     decision_id: UUID, conn: ConnDep, supervisor: SupervisorDep
 ) -> None:
     await _found(complaints.reject(conn, decision_id, supervisor.id), "decision")
+
+
+# Pilot monitoring -----------------------------------------------------------
+
+
+@router.get("/metrics")
+async def metrics(
+    request: Request,
+    conn: ConnDep,
+    supervisor: SupervisorDep,
+    window_days: int = Query(14, ge=1, le=90),
+) -> dict:
+    """The monitoring dashboard: signals S1 to S6 plus engine health (MON-1)."""
+    last_tick_at = getattr(request.app.state, "last_tick_at", None)
+    return await monitoring.dashboard(conn, window_days=window_days, last_tick_at=last_tick_at)
