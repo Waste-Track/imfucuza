@@ -9,6 +9,7 @@ import type {
   PickupView,
   Points,
   Product,
+  TrackingView,
   Voucher,
 } from "./types";
 
@@ -102,6 +103,7 @@ export const api = {
   ) => request<PickupView>("/v1/pickups", { method: "POST", json: body, idempotencyKey }),
   pickups: () => request<PickupView[]>("/v1/pickups"),
   pickup: (id: string) => request<PickupView>(`/v1/pickups/${id}`),
+  tracking: (id: string) => request<TrackingView>(`/v1/pickups/${id}/tracking`),
   checkout: (id: string) =>
     request<{ reference: string; access_code: string }>(`/v1/pickups/${id}/checkout`, { method: "POST" }),
   checkPayment: (id: string, reference: string) =>

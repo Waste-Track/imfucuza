@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { Icon } from "../../components/Icon";
 import { PinPad } from "../../components/PinPad";
+import { TrackingMap } from "../../components/TrackingMap";
 import { Alert, Button, ButtonLink, Card, Field, Loading, Screen } from "../../components/ui";
 import { api, ApiError } from "../../lib/api";
 import { cedis, kg, PLASTIC_LABELS } from "../../lib/format";
@@ -9,6 +10,9 @@ import { headline, isEnded, outcomeNote, steps } from "../../lib/pickupStatus";
 import type { PickupStatus, PickupView } from "../../lib/types";
 import { usePoll } from "../../lib/usePoll";
 import { Payment } from "./Payment";
+
+// While a rider is being found or is on the way, the household gets a live map.
+const TRACKABLE: readonly PickupStatus[] = ["pending_dispatch", "offered", "assigned", "arrived"];
 
 // Before the rider arrives the household can still cancel.
 const CANCELLABLE: readonly PickupStatus[] = [
@@ -47,6 +51,8 @@ export function PickupDetail() {
       </Card>
 
       {pickup.status === "awaiting_payment" && <Payment pickup={pickup} onChange={reload} />}
+
+      {TRACKABLE.includes(pickup.status) && <Tracking pickupId={pickup.id} />}
 
       {pickup.offering === "plastic" && <PlasticSummary pickup={pickup} />}
 
@@ -91,6 +97,39 @@ export function PickupDetail() {
       )}
     </Screen>
   );
+}
+
+/** A live map of the pickup: riders nearby while one is being found, then the
+ * assigned rider closing in with a rough ETA. Polls while it is on screen. */
+function Tracking({ pickupId }: { pickupId: string }) {
+  const { data: t } = usePoll(() => api.tracking(pickupId), 5_000, [pickupId]);
+  if (!t) return null;
+
+  const nearby = t.riders_nearby.length;
+  const headline = t.rider
+    ? `${t.rider.name ?? "Your rider"} is on the way`
+    : nearby
+      ? `${nearby} rider${nearby > 1 ? "s" : ""} near you`
+      : "Finding a rider near you";
+  const sub = t.rider
+    ? `About ${t.rider.eta_minutes} min away · ${formatDistance(t.rider.distance_m)}`
+    : nearby
+      ? "Contacting the closest riders…"
+      : "No riders free right now. Hang on, we keep trying.";
+
+  return (
+    <Card className="track">
+      <div className="track-head">
+        <strong>{headline}</strong>
+        <span className="muted small">{sub}</span>
+      </div>
+      <TrackingMap t={t} />
+    </Card>
+  );
+}
+
+function formatDistance(metres: number): string {
+  return metres < 1000 ? `${metres} m away` : `${(metres / 1000).toFixed(1)} km away`;
 }
 
 function Timeline({ pickup }: { pickup: PickupView }) {

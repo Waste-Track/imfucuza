@@ -121,6 +121,8 @@ class Settings(BaseSettings):
     gps_fresh_s: int = 10 * 60
     self_report_fresh_s: int = 60 * 60
     arrival_radius_m: int = 150
+    # Average tricycle speed for the rough straight-line ETA on the tracking map.
+    tracking_rider_speed_kmh: float = Field(18.0, gt=0)
     pin_ttl_s: int = 24 * 60 * 60
     pin_max_attempts: int = 5
 

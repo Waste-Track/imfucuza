@@ -22,6 +22,7 @@ from app.domain import (
     pins,
     plastic,
     rewards,
+    tracking,
 )
 from app.domain.pickups import Offering
 
@@ -162,6 +163,46 @@ async def my_pickups(conn: ConnDep, household: HouseholdDep) -> list[PickupView]
 @router.get("/pickups/{pickup_id}")
 async def my_pickup(pickup_id: UUID, conn: ConnDep, household: HouseholdDep) -> PickupView:
     return await _view(conn, pickup_id, household.household_id)
+
+
+class Point(BaseModel):
+    lat: float
+    lng: float
+
+
+class NearbyRider(BaseModel):
+    lat: float
+    lng: float
+    distance_m: int
+
+
+class TrackedRider(BaseModel):
+    name: str | None
+    phone: str | None
+    lat: float
+    lng: float
+    distance_m: int
+    eta_minutes: int
+    source: str
+    age_s: int
+
+
+class TrackingView(BaseModel):
+    status: str
+    pickup: Point
+    radius_m: int
+    rider: TrackedRider | None
+    riders_nearby: list[NearbyRider]
+
+
+@router.get("/pickups/{pickup_id}/tracking")
+async def track_pickup(pickup_id: UUID, conn: ConnDep, household: HouseholdDep) -> TrackingView:
+    """Live tracking for one of the household's pickups (TRK-1, TRK-2)."""
+    try:
+        payload = await tracking.tracking(conn, pickup_id, household_id=household.household_id)
+    except LookupError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="pickup not found") from exc
+    return TrackingView(**payload)
 
 
 class PaymentStart(BaseModel):
