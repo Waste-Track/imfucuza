@@ -7,9 +7,18 @@ import { Page } from "./Console";
 
 const WINDOWS = [7, 14, 30];
 
-/** Pilot monitoring (MON-1): the six signals plus engine health. */
+const TABS = [
+  { key: "ops", label: "Operations" },
+  { key: "trust", label: "Trust" },
+  { key: "classifier", label: "Classifier" },
+] as const;
+
+type TabKey = (typeof TABS)[number]["key"];
+
+/** Pilot monitoring (MON-1): the six signals plus engine health, grouped into tabs. */
 export function Monitoring() {
   const [days, setDays] = useState(14);
+  const [tab, setTab] = useState<TabKey>("ops");
   const { data, error, loading } = usePoll(() => admin.metrics(days), 60_000, [days]);
 
   return (
@@ -26,17 +35,41 @@ export function Monitoring() {
         </div>
       }
     >
+      <div className="seg dash-tabs" role="tablist" aria-label="Monitoring sections">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            role="tab"
+            aria-selected={t.key === tab}
+            className={t.key === tab ? "seg-on" : ""}
+            onClick={() => setTab(t.key)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
       {loading && !data && <Loading label="Loading metrics" />}
       {error && !data && <p className="muted">Could not load metrics. Retrying.</p>}
-      {data && <Signals m={data} />}
+      {data && <Signals m={data} tab={tab} />}
     </Page>
   );
 }
 
-function Signals({ m }: { m: Metrics }) {
-  const health = m.engine_health;
+function Signals({ m, tab }: { m: Metrics; tab: TabKey }) {
   return (
     <div className="dash">
+      {tab === "ops" && <OpsTab m={m} />}
+      {tab === "trust" && <TrustTab m={m} />}
+      {tab === "classifier" && <ClassifierTab m={m} />}
+    </div>
+  );
+}
+
+/** Is the engine running, are pickups finishing on time, are messages getting out. */
+function OpsTab({ m }: { m: Metrics }) {
+  const health = m.engine_health;
+  return (
+    <>
       <Section title="Engine health">
         <div className="grid-4">
           <Stat label="Last tick" value={health.last_tick_at ? when(health.last_tick_at) : "never"} />
@@ -55,11 +88,26 @@ function Signals({ m }: { m: Metrics }) {
         <Spark points={m.s6_completion.trend.map((t) => t.median_minutes)} label="median minutes" />
       </Section>
 
-      <Section title="S1 · Classifier confidence" note="By declared plastic type">
-        <Bars rows={m.s1_confidence.by_type.map((t) => ({ label: t.declared_type, value: t.avg_confidence, extra: `${t.n}` }))} max={1} asPct />
-        <Spark points={m.s1_confidence.trend.map((t) => t.avg_confidence)} label="avg confidence" />
+      <Section title="S5 · Delivery">
+        <div className="grid-4">
+          <Stat label="SMS delivered" value={pct(m.s5_delivery.sms.delivery_rate)} />
+          <Stat label="SMS sent" value={m.s5_delivery.sms.sent} />
+          <Stat label="SMS failed" value={m.s5_delivery.sms.failed} tone={m.s5_delivery.sms.failed ? "amber" : undefined} />
+          <Stat
+            label="USSD response"
+            value={m.s5_delivery.ussd.pending ? "pending" : pct(m.s5_delivery.ussd.response_rate)}
+          />
+        </div>
+        {m.s5_delivery.ussd.pending && <p className="muted">USSD has no data until a gateway is live.</p>}
       </Section>
+    </>
+  );
+}
 
+/** Overrides, disputes, and collusion flags: the signals that catch abuse. */
+function TrustTab({ m }: { m: Metrics }) {
+  return (
+    <>
       <Section title="S2 · Rider overrides" note={`Overall ${pct(m.s2_override.overall_rate)} of ${m.s2_override.decisions} decisions`}>
         {m.s2_override.by_rider.length === 0 ? (
           <p className="muted">No rider decisions in this window.</p>
@@ -94,19 +142,6 @@ function Signals({ m }: { m: Metrics }) {
             ))}
           </ul>
         )}
-      </Section>
-
-      <Section title="S5 · Delivery">
-        <div className="grid-4">
-          <Stat label="SMS delivered" value={pct(m.s5_delivery.sms.delivery_rate)} />
-          <Stat label="SMS sent" value={m.s5_delivery.sms.sent} />
-          <Stat label="SMS failed" value={m.s5_delivery.sms.failed} tone={m.s5_delivery.sms.failed ? "amber" : undefined} />
-          <Stat
-            label="USSD response"
-            value={m.s5_delivery.ussd.pending ? "pending" : pct(m.s5_delivery.ussd.response_rate)}
-          />
-        </div>
-        {m.s5_delivery.ussd.pending && <p className="muted">USSD has no data until a gateway is live.</p>}
       </Section>
 
       <Section
@@ -150,6 +185,18 @@ function Signals({ m }: { m: Metrics }) {
           </div>
         )}
       </Section>
+    </>
+  );
+}
+
+/** Classifier quality: how confident it is, and how often it was wrong. */
+function ClassifierTab({ m }: { m: Metrics }) {
+  return (
+    <>
+      <Section title="S1 · Classifier confidence" note="By declared plastic type">
+        <Bars rows={m.s1_confidence.by_type.map((t) => ({ label: t.declared_type, value: t.avg_confidence, extra: `${t.n}` }))} max={1} asPct />
+        <Spark points={m.s1_confidence.trend.map((t) => t.avg_confidence)} label="avg confidence" />
+      </Section>
 
       <Section title="S3 · False accept / reject">
         {m.s3_false_rates.pending ? (
@@ -167,7 +214,7 @@ function Signals({ m }: { m: Metrics }) {
           </div>
         )}
       </Section>
-    </div>
+    </>
   );
 }
 

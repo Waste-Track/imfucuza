@@ -1311,6 +1311,11 @@ a:focus-visible {
   font-weight: 600;
 }
 
+.dash-tabs {
+  display: flex;
+  margin-bottom: 24px;
+}
+
 .dash {
   display: grid;
   gap: 24px;
