@@ -146,6 +146,61 @@ export type ProductRow = {
 
 export type ShopReportRow = { shop_id: string; shop: string; vouchers: number; face_value_pesewas: number };
 
+// Monitoring dashboard payload (MON-1). Mirrors app/domain/monitoring.py.
+export type Metrics = {
+  window_days: number;
+  s1_confidence: {
+    by_type: { declared_type: string; n: number; avg_confidence: number | null }[];
+    trend: { day: string; n: number; avg_confidence: number | null }[];
+  };
+  s2_override: {
+    by_rider: {
+      rider_id: string | null;
+      rider_name: string | null;
+      decisions: number;
+      overrides: number;
+      rate: number | null;
+    }[];
+    overall_rate: number | null;
+    decisions: number;
+  };
+  s3_false_rates: {
+    pending: boolean;
+    audited: number;
+    false_accepts: number;
+    false_rejects: number;
+    false_accept_rate: number | null;
+    false_reject_rate: number | null;
+    note: string;
+  };
+  s4_disputes: {
+    raised: number;
+    completed: number;
+    rate: number | null;
+    by_outcome: { outcome: string; status: string; n: number; total_amount: number | null }[];
+    by_zone: { zone_id: number | null; disputes: number }[];
+  };
+  s5_delivery: {
+    sms: { sent: number; delivered: number; failed: number; unconfirmed: number; delivery_rate: number | null };
+    ussd: { pending: boolean; offers: number; responded: number; accepted: number; response_rate: number | null };
+  };
+  s6_completion: {
+    target_minutes: number;
+    completed: number;
+    median_minutes: number | null;
+    over_target: number;
+    over_target_rate: number | null;
+    by_zone: { zone_id: number | null; completed: number; median_minutes: number | null; over_target: number }[];
+    trend: { day: string; completed: number; median_minutes: number | null }[];
+  };
+  engine_health: {
+    last_tick_at: string | null;
+    pending_jobs: number;
+    failed_jobs: number;
+    jobs_in_error: number;
+  };
+};
+
 const A = "/v1/admin";
 
 export const admin = {
@@ -213,6 +268,8 @@ export const admin = {
   registerShop: (body: { phone: string; name: string; consent_version: string }) =>
     request<{ shop_id: string }>(`${A}/shops`, { method: "POST", json: body }),
   shopReport: (month: string) => request<ShopReportRow[]>(`${A}/shops/redeemed`, { query: { month } }),
+
+  metrics: (windowDays = 14) => request<Metrics>(`${A}/metrics`, { query: { window_days: windowDays } }),
 };
 
 export function ago(iso: string, now = Date.now()): string {

@@ -1282,3 +1282,109 @@ a:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Monitoring dashboard (MON-1) ------------------------------------------- */
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.seg button {
+  padding: 6px 14px;
+  border: 0;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.seg button + button {
+  border-left: 1px solid var(--line);
+}
+
+.seg-on {
+  background: var(--green-soft) !important;
+  color: var(--green) !important;
+  font-weight: 600;
+}
+
+.dash {
+  display: grid;
+  gap: 24px;
+}
+
+.dash-section > header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dash-section > header h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.stat-amber {
+  border-color: var(--amber);
+  background: #fdf3df;
+}
+
+.bars {
+  display: grid;
+  gap: 8px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 140px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.bar-label {
+  text-transform: capitalize;
+}
+
+.bar-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+
+.bar-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.spark {
+  width: 100%;
+  height: 44px;
+  margin-top: 12px;
+  color: var(--green);
+}
+
+.dash-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.dash-list li {
+  display: flex;
+  justify-content: space-between;
+  text-transform: capitalize;
+  font-size: 14px;
+}

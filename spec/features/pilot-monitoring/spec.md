@@ -1,7 +1,7 @@
 # Pilot monitoring
 
 **Prefix:** MON
-**Status:** Planned
+**Status:** In progress
 
 ## Why
 
@@ -26,14 +26,14 @@ Also:
 
 ## Requirements
 
-- [ ] **MON-1** Each of signals S1 to S6 has a number and a trend on the console.
+- [x] **MON-1** Each of signals S1 to S6 has a number and a trend on the console.
 - [ ] **MON-2** Audit sampling puts a set share of auto-accepted pickups in the review queue.
 - [ ] **MON-3** An alert fires when ticks stop, or when the time to completion passes 2 hours for a day.
 - [ ] **MON-4** Repeat household and rider pairings and unusually fast completions are flagged (threat model T8).
 
 ## Verify
 
-No tests yet. Each requirement needs one before it's ticked.
+Backend: `uv run pytest tests/test_monitoring.py`. MON-1 is covered there (the metrics endpoint, the supervisor guard, and a completed pickup moving S1, S5 and S6). MON-2 to MON-4 still need their own tests before they're ticked.
 
 ## Open work
 

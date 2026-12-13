@@ -5,6 +5,7 @@ import { usePoll } from "../../lib/usePoll";
 import { useSession } from "../../session";
 import { admin } from "./admin";
 import { Approvals } from "./Approvals";
+import { Monitoring } from "./Monitoring";
 import { Payouts } from "./Payouts";
 import { Queue } from "./Queue";
 import { ReviewItem } from "./ReviewItem";
@@ -44,6 +45,7 @@ export function Console() {
           </Item>
           <Item to="/zones">Zones</Item>
           <Item to="/rewards">Rewards</Item>
+          <Item to="/monitoring">Monitoring</Item>
         </nav>
         <div className="console-me">
           <span>{me?.name ?? "Signed in"}</span>
@@ -61,6 +63,7 @@ export function Console() {
           <Route path="/approvals" element={<Approvals onChange={decisions.reload} />} />
           <Route path="/zones" element={<Zones />} />
           <Route path="/rewards" element={<Rewards />} />
+          <Route path="/monitoring" element={<Monitoring />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
