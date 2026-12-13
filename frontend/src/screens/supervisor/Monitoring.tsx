@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Card, Loading } from "../../components/ui";
+import { Loading } from "../../components/ui";
 import { usePoll } from "../../lib/usePoll";
-import type { Metrics } from "./admin";
+import type { ActivityEvent, Metrics } from "./admin";
 import { admin, when } from "./admin";
 import { Page } from "./Console";
 
@@ -11,6 +11,7 @@ const TABS = [
   { key: "ops", label: "Operations" },
   { key: "trust", label: "Trust" },
   { key: "classifier", label: "Classifier" },
+  { key: "activity", label: "Activity" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -61,6 +62,7 @@ function Signals({ m, tab }: { m: Metrics; tab: TabKey }) {
       {tab === "ops" && <OpsTab m={m} />}
       {tab === "trust" && <TrustTab m={m} />}
       {tab === "classifier" && <ClassifierTab m={m} />}
+      {tab === "activity" && <ActivityTab m={m} />}
     </div>
   );
 }
@@ -198,24 +200,56 @@ function ClassifierTab({ m }: { m: Metrics }) {
         <Spark points={m.s1_confidence.trend.map((t) => t.avg_confidence)} label="avg confidence" />
       </Section>
 
-      <Section title="S3 · False accept / reject">
-        {m.s3_false_rates.pending ? (
-          <Card tone="cream">
-            <p>
-              Pending. Needs audit sampling (MON-2) to put a share of auto-accepts in the review queue before
-              false-accept and false-reject rates can be measured.
-            </p>
-          </Card>
-        ) : (
-          <div className="grid-3">
-            <Stat label="Audited" value={m.s3_false_rates.audited} />
-            <Stat label="False accept" value={pct(m.s3_false_rates.false_accept_rate)} />
-            <Stat label="False reject" value={pct(m.s3_false_rates.false_reject_rate)} />
-          </div>
-        )}
+      <Section
+        title="S3 · False accept / reject"
+        note={m.s3_false_rates.pending ? "Builds up from audit samples" : undefined}
+      >
+        <div className="grid-3">
+          <Stat label="Audited" value={m.s3_false_rates.audited} />
+          <Stat label="False accept" value={pct(m.s3_false_rates.false_accept_rate)} />
+          <Stat label="False reject" value={pct(m.s3_false_rates.false_reject_rate)} />
+        </div>
       </Section>
     </>
   );
+}
+
+/** The detailed activity log: the newest rows of the event log, under the KPIs. */
+function ActivityTab({ m }: { m: Metrics }) {
+  return (
+    <Section title="Activity log" note={`Newest first, last ${m.window_days} days`}>
+      {m.activity.length === 0 ? (
+        <p className="muted">No events in this window.</p>
+      ) : (
+        <ul className="log">
+          {m.activity.map((e, i) => (
+            <LogRow key={i} e={e} />
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function LogRow({ e }: { e: ActivityEvent }) {
+  return (
+    <li className="log-row">
+      <span className="log-at">{when(e.at)}</span>
+      <span className="log-name">{e.name}</span>
+      <span className="log-actor">{e.actor}</span>
+      <span className="log-detail muted">{summarise(e.payload)}</span>
+    </li>
+  );
+}
+
+/** A compact one-line view of an event payload: key=value pairs, ids shortened. */
+function summarise(payload: Record<string, unknown>): string {
+  const parts = Object.entries(payload).map(([k, v]) => {
+    const s = typeof v === "string" ? v : JSON.stringify(v);
+    const short = s.length > 20 && /^[0-9a-f-]{20,}$/i.test(s) ? `${s.slice(0, 8)}…` : s;
+    return `${k}=${short}`;
+  });
+  return parts.join("  ");
 }
 
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {

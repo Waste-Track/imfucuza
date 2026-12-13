@@ -212,6 +212,15 @@ export type Metrics = {
     failed_jobs: number;
     jobs_in_error: number;
   };
+  activity: ActivityEvent[];
+};
+
+export type ActivityEvent = {
+  at: string;
+  name: string;
+  actor: string;
+  pickup_id: string | null;
+  payload: Record<string, unknown>;
 };
 
 const A = "/v1/admin";

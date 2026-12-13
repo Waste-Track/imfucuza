@@ -1316,6 +1316,43 @@ a:focus-visible {
   margin-bottom: 24px;
 }
 
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.log-row {
+  display: grid;
+  grid-template-columns: 150px 180px 90px 1fr;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.log-row + .log-row {
+  border-top: 1px solid var(--line);
+}
+
+.log-name {
+  font-weight: 600;
+}
+
+.log-detail {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .log-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .dash {
   display: grid;
   gap: 24px;
