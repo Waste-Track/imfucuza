@@ -38,7 +38,7 @@ Production has to run on its own before real households use it.
 
 ## Next: during the pilot
 
-- [ ] Monitoring page for signals S1 to S6, plus audit sampling, MON-1 to MON-3 ([pilot monitoring](features/pilot-monitoring/spec.md))
+- [x] Monitoring page for signals S1 to S6, audit sampling, slow-day alerts and collusion flags, MON-1 to MON-4 ([pilot monitoring](features/pilot-monitoring/spec.md))
 - [ ] Collect and label pilot photos, then calibrate the classifier thresholds, CLS-4 and CLS-5 ([waste classifier](features/waste-classifier/spec.md))
 - [ ] A separate classifier instance for production, CLS-6
 - [ ] Settle the open questions in [discussions](discussions.md#open-questions): roles per number, and Paystack webhook signatures
@@ -49,5 +49,5 @@ Production has to run on its own before real households use it.
 - [ ] Rider payouts through Paystack transfers instead of by hand
 - [ ] Add supervisors from the console instead of SQL, ACC-6
 - [ ] Remove the old direct-charge payment routes
-- [ ] Spot collusion between households and riders from patterns across pickups, MON-4 ([known blind spots](README.md#13-known-blind-spots))
+- [x] Spot collusion between households and riders from patterns across pickups, MON-4 ([known blind spots](README.md#13-known-blind-spots))
 - [ ] Level 3: learned, demand-aware routing, trained on the pilot's dispatch log

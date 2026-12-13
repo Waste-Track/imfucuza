@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from app.config import get_settings
 from app.db import Conn
 
 # Pickups should finish within two hours of being requested.
@@ -333,6 +334,56 @@ async def s6_completion(conn: Conn, days: int) -> dict[str, Any]:
     }
 
 
+async def flags(conn: Conn, days: int) -> dict[str, Any]:
+    """Collusion and fast-completion flags (MON-4, threat model T8). These are
+    statistical: a single pickup looks fine, the pattern across many does not."""
+    settings = get_settings()
+    repeat_pairings = await _rows(
+        conn,
+        """
+        select p.household_id,
+               p.assigned_rider_id as rider_id,
+               u.name as rider_name,
+               count(*) as pickups
+          from engine.pickup_requests p
+          join engine.riders r on r.id = p.assigned_rider_id
+          left join engine.users u on u.id = r.user_id
+         where p.completed_at is not null
+           and p.completed_at >= now() - make_interval(days => %s)
+         group by p.household_id, p.assigned_rider_id, u.name
+        having count(*) >= %s
+         order by count(*) desc
+        """,
+        days,
+        settings.collusion_min_pairings,
+    )
+    fast_completions = await _rows(
+        conn,
+        """
+        select p.id as pickup_id,
+               p.household_id,
+               p.assigned_rider_id as rider_id,
+               round((extract(epoch from (p.completed_at - p.requested_at)) / 60.0)::numeric, 1)
+                 as minutes,
+               p.completed_at
+          from engine.pickup_requests p
+         where p.completed_at is not null
+           and p.completed_at >= now() - make_interval(days => %s)
+           and p.completed_at - p.requested_at < make_interval(mins => %s)
+         order by p.completed_at desc
+         limit 50
+        """,
+        days,
+        settings.fast_completion_minutes,
+    )
+    return {
+        "min_pairings": settings.collusion_min_pairings,
+        "fast_under_minutes": settings.fast_completion_minutes,
+        "repeat_pairings": repeat_pairings,
+        "fast_completions": fast_completions,
+    }
+
+
 async def engine_health(conn: Conn, last_tick_at: datetime | None) -> dict[str, Any]:
     """Last tick, job-queue backlog, and jobs that have hit an error."""
     jobs = await _one(
@@ -374,5 +425,6 @@ async def dashboard(
         "s4_disputes": await s4_disputes(conn, window_days),
         "s5_delivery": await s5_delivery(conn, window_days),
         "s6_completion": await s6_completion(conn, window_days),
+        "flags": await flags(conn, window_days),
         "engine_health": await engine_health(conn, last_tick_at),
     }

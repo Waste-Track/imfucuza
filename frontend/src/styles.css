@@ -1388,3 +1388,10 @@ a:focus-visible {
   text-transform: capitalize;
   font-size: 14px;
 }
+
+.dash-subhead {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 8px;
+}

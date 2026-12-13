@@ -109,6 +109,48 @@ function Signals({ m }: { m: Metrics }) {
         {m.s5_delivery.ussd.pending && <p className="muted">USSD has no data until a gateway is live.</p>}
       </Section>
 
+      <Section
+        title="MON-4 · Flags"
+        note={`Pairs with ${m.flags.min_pairings}+ shared pickups, completions under ${m.flags.fast_under_minutes} min`}
+      >
+        {m.flags.repeat_pairings.length === 0 && m.flags.fast_completions.length === 0 ? (
+          <p className="muted">No flags in this window.</p>
+        ) : (
+          <div className="grid-2">
+            <div>
+              <h3 className="dash-subhead">Repeat household / rider pairs</h3>
+              {m.flags.repeat_pairings.length === 0 ? (
+                <p className="muted">None.</p>
+              ) : (
+                <ul className="dash-list">
+                  {m.flags.repeat_pairings.map((p, i) => (
+                    <li key={i}>
+                      <span>{p.rider_name ?? p.rider_id.slice(0, 8)}</span>
+                      <span className="muted">{p.pickups} pickups</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <h3 className="dash-subhead">Unusually fast completions</h3>
+              {m.flags.fast_completions.length === 0 ? (
+                <p className="muted">None.</p>
+              ) : (
+                <ul className="dash-list">
+                  {m.flags.fast_completions.slice(0, 10).map((f) => (
+                    <li key={f.pickup_id}>
+                      <span>{when(f.completed_at)}</span>
+                      <span className="muted">{f.minutes} min</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </Section>
+
       <Section title="S3 · False accept / reject">
         {m.s3_false_rates.pending ? (
           <Card tone="cream">
