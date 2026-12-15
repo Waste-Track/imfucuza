@@ -20,7 +20,7 @@ describe("Payment", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     popup.resumeTransaction.mockReset();
-    vi.spyOn(api, "checkout").mockResolvedValue({ reference: "imf_1", access_code: "ac_1" });
+    vi.spyOn(api, "checkout").mockResolvedValue({ reference: "imf_1", access_code: "ac_1", demo: false });
     vi.spyOn(api, "checkPayment").mockResolvedValue({ status: "pending_dispatch" });
   });
 
@@ -54,8 +54,8 @@ describe("Payment", () => {
     expect(await screen.findByRole("button", { name: "Pay GH₵ 10.00" })).toBeEnabled();
   });
 
-  it("skips Paystack and confirms directly in demo mode (DEMO-4)", async () => {
-    vi.stubEnv("VITE_DEMO_MODE", "true");
+  it("skips Paystack and confirms directly when the engine reports demo mode (DEMO-4)", async () => {
+    vi.spyOn(api, "checkout").mockResolvedValue({ reference: "imf_1", access_code: "ac_1", demo: true });
     const onChange = vi.fn();
     render(<Payment pickup={pickup} onChange={onChange} />);
 
@@ -66,6 +66,5 @@ describe("Payment", () => {
     expect(await screen.findByText("Confirming your payment")).toBeInTheDocument();
     expect(api.checkPayment).toHaveBeenCalledWith("p1", "imf_1");
     await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
-    vi.unstubAllEnvs();
   });
 });

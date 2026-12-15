@@ -105,7 +105,9 @@ export const api = {
   pickup: (id: string) => request<PickupView>(`/v1/pickups/${id}`),
   tracking: (id: string) => request<TrackingView>(`/v1/pickups/${id}/tracking`),
   checkout: (id: string) =>
-    request<{ reference: string; access_code: string }>(`/v1/pickups/${id}/checkout`, { method: "POST" }),
+    request<{ reference: string; access_code: string; demo: boolean }>(`/v1/pickups/${id}/checkout`, {
+      method: "POST",
+    }),
   checkPayment: (id: string, reference: string) =>
     request<{ status: string }>(`/v1/pickups/${id}/payment/${encodeURIComponent(reference)}/check`, {
       method: "POST",

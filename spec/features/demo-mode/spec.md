@@ -13,20 +13,20 @@ A single `DEMO_MODE` flag (off by default) that changes two things and nothing e
 - **Payment is simulated.** Charges are auto-confirmed instead of hitting Paystack, so no real money moves. The money still flows through the normal ledger postings and pickup transitions, so escrow, holds and refunds behave as in production.
 - **Dispatch auto-assigns.** When a pickup is ready for dispatch, the best-ranked available rider is assigned immediately instead of being sent an offer to accept. The assignment still goes through the real `offer sent` then `offer accepted` transitions.
 
-The flag is read by the Engine (`DEMO_MODE`) and the web app (`VITE_DEMO_MODE`). With it off, the system behaves exactly as before: real Paystack, real offer-and-accept.
+The flag lives on the Engine (`DEMO_MODE`). The web app follows it: the checkout response carries a `demo` flag, so the one engine setting controls both sides and there is nothing to set on the web app. With it off, the system behaves exactly as before: real Paystack, real offer-and-accept.
 
 ## Requirements
 
 - [x] **DEMO-1** With `DEMO_MODE` on, a household payment is confirmed without a real provider charge: the pickup moves from awaiting payment to paid through the normal transition, the escrow hold is posted, and dispatch starts. No real money moves.
 - [x] **DEMO-2** With `DEMO_MODE` on, a pickup ready for dispatch is assigned to the best available rider immediately, through the `offer sent` then `offer accepted` transitions, with no rider action. When no rider is available it retries, as normal dispatch does.
 - [x] **DEMO-3** With `DEMO_MODE` off (the default), payment and dispatch behave exactly as in production: real Paystack charge, offer sent to a rider who must accept.
-- [x] **DEMO-4** The web app skips the Paystack window when `VITE_DEMO_MODE` is set, confirming the simulated payment directly.
+- [x] **DEMO-4** The web app skips the Paystack window when the checkout response reports demo mode, confirming the simulated payment directly. The engine flag is the only switch.
 
 ## Verify
 
 Backend: `uv run pytest tests/test_demo_mode.py`. Covers payment auto-confirm and ledger hold (DEMO-1), immediate assignment through the transition table (DEMO-2), and that with the flag off the offer-and-accept path is unchanged (DEMO-3).
 
-Frontend: `npm run lint && npm run typecheck && npm test && npm run build`. The payment screen confirms directly when demo mode is set (DEMO-4).
+Frontend: `npm run lint && npm run typecheck && npm test && npm run build`. The payment screen confirms directly when the checkout response reports demo mode (DEMO-4).
 
 ## Open work
 

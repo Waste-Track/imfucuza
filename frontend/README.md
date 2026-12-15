@@ -44,7 +44,6 @@ Build-time variables (Vite inlines them, so none of them may be secret):
 | `VITE_SUPABASE_URL` | The Supabase project the Engine verifies tokens against |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | That project's publishable key (`sb_publishable_...`) |
 | `VITE_API_URL` | The Engine's public URL, e.g. `https://engine-staging.onrender.com`. Empty in development |
-| `VITE_DEMO_MODE` | Optional, off by default. `true` skips the Paystack window and confirms the simulated payment directly, for pilots and testers. Set the Engine's `DEMO_MODE` to match |
 
 When the PWA is served from its own origin, add that origin to the Engine's `CORS_ALLOWED_ORIGINS`.
 
