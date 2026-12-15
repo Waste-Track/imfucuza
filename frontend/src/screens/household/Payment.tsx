@@ -11,16 +11,15 @@ export function Payment({ pickup, onChange }: { pickup: PickupView; onChange: ()
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string>();
-  const demo = import.meta.env.VITE_DEMO_MODE === "true";
 
   const pay = async () => {
     setBusy(true);
     setError(undefined);
     try {
-      const { reference, access_code } = await api.checkout(pickup.id);
+      const { reference, access_code, demo } = await api.checkout(pickup.id);
       if (demo) {
-        // Demo mode: no real money. Confirm the simulated payment directly,
-        // without opening the Paystack window (DEMO-4).
+        // Demo mode (the engine reports it): no real money. Confirm the
+        // simulated payment directly, without opening the Paystack window (DEMO-4).
         setConfirming(true);
         api
           .checkPayment(pickup.id, reference)
@@ -66,11 +65,7 @@ export function Payment({ pickup, onChange }: { pickup: PickupView; onChange: ()
       <p className="small">
         The money is held, not taken. You're charged only when you give the rider your PIN.
       </p>
-      <p className="hint">
-        {demo
-          ? "Demo mode: no real payment is taken."
-          : "Paystack opens to take your mobile money number and network."}
-      </p>
+      <p className="hint">Paystack opens to take your mobile money number and network.</p>
       {error && <Alert>{error}</Alert>}
       <Button busy={busy} onClick={pay}>
         Pay {cedis(pickup.fee_pesewas ?? 0)}

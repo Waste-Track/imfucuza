@@ -241,6 +241,8 @@ class CheckoutView(BaseModel):
     reference: str
     # Opens Paystack's checkout window (PaystackPop.resumeTransaction).
     access_code: str
+    # Demo mode (DEMO-4): the web app confirms directly and skips the window.
+    demo: bool
 
 
 @router.post("/pickups/{pickup_id}/checkout")
@@ -253,7 +255,11 @@ async def checkout(pickup_id: UUID, request: Request, household: HouseholdBriefD
         )
     except LookupError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="pickup not found") from exc
-    return CheckoutView(reference=started.reference, access_code=started.access_code)
+    return CheckoutView(
+        reference=started.reference,
+        access_code=started.access_code,
+        demo=get_settings().demo_mode,
+    )
 
 
 @router.post("/pickups/{pickup_id}/payment/{reference}/check")

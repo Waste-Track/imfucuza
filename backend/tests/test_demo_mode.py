@@ -74,6 +74,29 @@ def test_demo_assigns_the_best_available_rider(world, monkeypatch):
     assert world.client.get("/v1/riders/me/offers", headers=rider.headers).json() == []
 
 
+def test_demo_checkout_tells_the_web_app_to_skip_paystack(world, monkeypatch):
+    """DEMO-4: the checkout response reports demo mode, so the web app confirms
+    directly instead of opening the Paystack window."""
+    _enable_demo(world, monkeypatch)
+    household = world.household()
+    pickup_id = world.request_pickup(household)
+
+    response = world.client.post(f"/v1/pickups/{pickup_id}/checkout", headers=household.headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["demo"] is True
+
+
+def test_checkout_is_not_demo_by_default(world):
+    """DEMO-3: with demo mode off, checkout does not flag demo, so the web app
+    opens the real Paystack window."""
+    household = world.household()
+    pickup_id = world.request_pickup(household)
+
+    response = world.client.post(f"/v1/pickups/{pickup_id}/checkout", headers=household.headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["demo"] is False
+
+
 def test_without_demo_a_rider_must_accept(world):
     """DEMO-3: with demo mode off (the default), a paid pickup is offered to a
     rider who must accept; it is not assigned on its own."""

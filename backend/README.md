@@ -46,7 +46,7 @@ Environment variables, read by `app/config.py`. With `ENVIRONMENT=local` (the de
 | `VOUCHER_VALID_DAYS`, `LEADERBOARD_CONSENT_VERSION` | Optional. How long a voucher can be used (30 days, then its points come back), and the leaderboard notice version households accept before they're named |
 | `VERIFY_ACCEPT_AT`, `VERIFY_REJECT_AT`, `VERIFICATION_POLICY_VERSION` | Optional. Classifier confidence needed to accept (0.90) or reject (0.80). Change the version with the thresholds |
 | `PAYOUT_HOLD_S`, `PAYOUT_SECOND_APPROVAL_PESEWAS` | Optional. How long rider earnings wait for disputes (48 h), and the daily amount per rider above which a second supervisor approves a payout (GHS 200) |
-| `DEMO_MODE` | Optional, off by default. `true` simulates payment (no real Paystack charge) and auto-assigns the best available rider, for pilots and testers. Set the web app's `VITE_DEMO_MODE` to match. Turn off before a real launch. See [`../spec/features/demo-mode/spec.md`](../spec/features/demo-mode/spec.md) |
+| `DEMO_MODE` | Optional, off by default. `true` simulates payment (no real Paystack charge) and auto-assigns the best available rider, for pilots and testers. The web app follows it through the checkout response, so this is the only switch. Turn off before a real launch. See [`../spec/features/demo-mode/spec.md`](../spec/features/demo-mode/spec.md) |
 
 Supabase Auth settings the Engine relies on, locally in `supabase/config.toml` and on each hosted project:
 
