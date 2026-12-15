@@ -40,6 +40,7 @@ Production has to run on its own before real households use it.
 
 - [x] Monitoring page for signals S1 to S6, audit sampling, slow-day alerts and collusion flags, MON-1 to MON-4 ([pilot monitoring](features/pilot-monitoring/spec.md))
 - [x] Live pickup tracking: a map of nearby riders while finding one, then the assigned rider and a rough ETA ([live tracking](features/live-tracking/spec.md))
+- [x] Demo mode: simulate payment and auto-assign a rider so testers can run the flow end to end, DEMO-1 to DEMO-4 ([demo mode](features/demo-mode/spec.md))
 - [ ] Collect and label pilot photos, then calibrate the classifier thresholds, CLS-4 and CLS-5 ([waste classifier](features/waste-classifier/spec.md))
 - [ ] A separate classifier instance for production, CLS-6
 - [ ] Settle the open questions in [discussions](discussions.md#open-questions): roles per number, and Paystack webhook signatures

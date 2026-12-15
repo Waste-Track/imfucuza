@@ -30,12 +30,15 @@ _current: Services | None = None
 
 
 def build(settings: Settings) -> Services:
-    if settings.payment_provider == "paystack":
+    if settings.demo_mode:
+        # Simulate payment: every charge succeeds at once, no real money moves.
+        from app.adapters.fakes import DemoPaymentProvider
+
+        payments: PaymentProvider = DemoPaymentProvider()
+    elif settings.payment_provider == "paystack":
         from app.adapters.paystack import PaystackProvider
 
-        payments: PaymentProvider = PaystackProvider(
-            settings.paystack_secret_key.get_secret_value()
-        )
+        payments = PaystackProvider(settings.paystack_secret_key.get_secret_value())
     else:
         payments = FakePaymentProvider()
 

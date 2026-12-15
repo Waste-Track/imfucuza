@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     db_pool_max_size: int = 5
     jobs_per_tick: int = 25
 
+    # Demo mode (pilots and testers): simulate payment and auto-assign the best
+    # available rider. Off everywhere by default. See spec/features/demo-mode.
+    demo_mode: bool = False
+
     # Providers. "fake" keeps everything in memory, for tests and local work.
     payment_provider: Literal["fake", "paystack"] = "fake"
     paystack_secret_key: SecretStr = SecretStr("")
