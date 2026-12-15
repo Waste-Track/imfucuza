@@ -214,6 +214,30 @@ async def dispatch_next(conn: Conn, payload: dict) -> None:
         changes={} if pickup["first_offered_at"] else {"first_offered_at": pickups.NOW},
         payload={"offer_id": str(offer["id"]), "rider_id": str(best.rider_id)},
     )
+    if settings.demo_mode:
+        # Demo: assign the best available rider at once (DEMO-2), through the
+        # same offer-accepted transition a rider would trigger, so no one has to
+        # accept for the recording.
+        await conn.execute(
+            "update engine.dispatch_offers set response = 'accepted', responded_at = now()"
+            " where id = %s",
+            (offer["id"],),
+        )
+        await conn.execute(
+            "update engine.riders set missed_offers = 0 where id = %s", (best.rider_id,)
+        )
+        version = await _pickup_version(conn, pickup_id)
+        await pickups.apply(
+            conn,
+            pickup_id,
+            Event.OFFER_ACCEPTED,
+            expected_version=version,
+            actor_type="rider",
+            actor_id=best.user_id,
+            changes={"assigned_rider_id": best.rider_id, "assigned_at": pickups.NOW},
+            payload={"offer_id": str(offer["id"]), "demo": True},
+        )
+        return
     await jobs.enqueue(
         conn,
         "offer.expire",

@@ -17,6 +17,7 @@ One folder per feature. Each has a `spec.md`. Add more files to the folder as ne
 | [Rider payouts](rider-payouts/spec.md) | Shipped (sent by hand) |
 | [Pilot monitoring](pilot-monitoring/spec.md) | Done |
 | [Live pickup tracking](live-tracking/spec.md) | Done |
+| [Demo mode](demo-mode/spec.md) | Built, not live: pilot and tester flag, off in production |
 
 ## Writing a spec
 

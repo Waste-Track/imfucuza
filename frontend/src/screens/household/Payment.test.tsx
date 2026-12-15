@@ -53,4 +53,19 @@ describe("Payment", () => {
 
     expect(await screen.findByRole("button", { name: "Pay GH₵ 10.00" })).toBeEnabled();
   });
+
+  it("skips Paystack and confirms directly in demo mode (DEMO-4)", async () => {
+    vi.stubEnv("VITE_DEMO_MODE", "true");
+    const onChange = vi.fn();
+    render(<Payment pickup={pickup} onChange={onChange} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Pay GH₵ 10.00" }));
+
+    expect(api.checkout).toHaveBeenCalledWith("p1");
+    expect(popup.resumeTransaction).not.toHaveBeenCalled();
+    expect(await screen.findByText("Confirming your payment")).toBeInTheDocument();
+    expect(api.checkPayment).toHaveBeenCalledWith("p1", "imf_1");
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
+    vi.unstubAllEnvs();
+  });
 });

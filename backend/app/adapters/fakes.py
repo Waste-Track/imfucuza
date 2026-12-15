@@ -130,6 +130,25 @@ class FakePaymentProvider:
 
 
 @dataclass
+class DemoPaymentProvider(FakePaymentProvider):
+    """Demo mode: every charge succeeds at once, so the household flow completes
+    without real money (spec/features/demo-mode, DEMO-1). The settle path,
+    ledger postings and refunds are the same as for any provider."""
+
+    name: str = "demo"
+
+    async def start_momo_charge(self, charge: MomoCharge) -> ChargeStarted:
+        await super().start_momo_charge(charge)
+        self.states[charge.reference] = ChargeState.SUCCEEDED
+        return ChargeStarted(charge.reference, ChargeState.SUCCEEDED, "Payment simulated")
+
+    async def start_checkout(self, checkout: Checkout) -> CheckoutStarted:
+        started = await super().start_checkout(checkout)
+        self.states[checkout.reference] = ChargeState.SUCCEEDED
+        return started
+
+
+@dataclass
 class FakeSmsGateway:
     name: str = "fake"
     outbox: list[tuple[str, str]] = field(default_factory=list)
