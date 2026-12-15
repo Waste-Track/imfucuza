@@ -76,6 +76,16 @@ async def ranked_candidates(
     lng: float,
     settings: Settings,
 ) -> list[Candidate]:
+    # Demo mode (DEMO-5): seeded riders aren't real phones sending GPS, so their
+    # fixes go stale within minutes and they sit near the pilot zones, not the
+    # tester. Relax the freshness and distance gates so the nearest on-duty rider
+    # is always a candidate, wherever and whenever anyone runs the demo. The
+    # freshness window is ~100 years (not an arbitrarily huge number, which would
+    # overflow timestamp arithmetic in make_interval below).
+    demo_fresh_s = 100 * 365 * 24 * 3600
+    gps_fresh = demo_fresh_s if settings.demo_mode else settings.gps_fresh_s
+    self_fresh = demo_fresh_s if settings.demo_mode else settings.self_report_fresh_s
+    radius = 10**9 if settings.demo_mode else settings.dispatch_radius_m
     cur = await conn.execute(
         """
         -- A fix's age is the older of when it was taken and when it reached us:
@@ -114,8 +124,8 @@ async def ranked_candidates(
                             where o.rider_id = r.id and o.pickup_id = %(pickup_id)s)
         """,
         {
-            "gps_fresh": settings.gps_fresh_s,
-            "self_fresh": settings.self_report_fresh_s,
+            "gps_fresh": gps_fresh,
+            "self_fresh": self_fresh,
             "active": list(ACTIVE_JOB_STATUSES),
             "pickup_id": pickup_id,
         },
@@ -123,7 +133,7 @@ async def ranked_candidates(
     found = []
     for row in await cur.fetchall():
         distance = round(haversine_m(lat, lng, row["lat"], row["lng"]))
-        if distance <= settings.dispatch_radius_m:
+        if distance <= radius:
             found.append(
                 Candidate(
                     rider_id=row["rider_id"],
