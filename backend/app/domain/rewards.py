@@ -502,10 +502,33 @@ async def leaderboard(conn: Conn, household_id: UUID, *, month: date) -> dict[st
         (household_id,),
     )
     zone = await cur.fetchone()
-    if zone is None:
-        return None
     start = month.replace(day=1)
     end = (start + timedelta(days=32)).replace(day=1)
+    if zone is None and get_settings().demo_mode:
+        # Demo mode (DEMO-6): a tester's home is often outside the seeded pilot
+        # zones, which would show an empty board. Fall back to the zone with the
+        # most opted-in points this month, so the demo always shows a populated
+        # leaderboard with other people on it.
+        cur = await conn.execute(
+            """
+            select z.id, z.name from engine.zones z
+              join engine.households h on engine.household_zone(h) = z.id
+              join engine.users u on u.id = h.user_id
+              join engine.ledger_accounts a on a.code = 'points_available:' || h.id
+              join engine.ledger_entries e on e.account_id = a.id and e.side = 'credit'
+              join engine.ledger_transactions t on t.id = e.txn_id
+             where h.leaderboard_name is not null and u.status = 'active'
+               and t.kind = any(%(kinds)s)
+               and t.created_at >= %(start)s and t.created_at < %(end)s
+             group by z.id, z.name
+             order by sum(e.amount) desc, z.id
+             limit 1
+            """,
+            {"kinds": _EARNING_KINDS, "start": start, "end": end},
+        )
+        zone = await cur.fetchone()
+    if zone is None:
+        return None
     cur = await conn.execute(
         """
         with earned as (

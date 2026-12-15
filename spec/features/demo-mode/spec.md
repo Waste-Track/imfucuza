@@ -1,6 +1,6 @@
 # Demo mode
 
-Status: Built, not live
+Status: Live on staging and prod (pilot only)
 
 ## Why
 
@@ -8,10 +8,12 @@ For pilot demos and tester onboarding we need to run the full household flow wit
 
 ## What to build
 
-A single `DEMO_MODE` flag (off by default) that changes two things and nothing else:
+A single `DEMO_MODE` flag (off by default) that changes these things and nothing else:
 
 - **Payment is simulated.** Charges are auto-confirmed instead of hitting Paystack, so no real money moves. The money still flows through the normal ledger postings and pickup transitions, so escrow, holds and refunds behave as in production.
 - **Dispatch auto-assigns.** When a pickup is ready for dispatch, the best-ranked available rider is assigned immediately instead of being sent an offer to accept. The assignment still goes through the real `offer sent` then `offer accepted` transitions.
+- **Dispatch works anywhere.** Seeded demo riders aren't real phones, so their GPS fixes go stale within minutes and they sit near the pilot zones, not the tester. In demo mode dispatch ignores the GPS-freshness and distance gates, so the nearest on-duty rider is always a candidate wherever and whenever the demo runs.
+- **The leaderboard always shows.** A tester's home is often outside the seeded zones, which would leave the board empty. In demo mode, a home with no zone falls back to the busiest seeded zone so the board is populated.
 
 The flag lives on the Engine (`DEMO_MODE`). The web app follows it: the checkout response carries a `demo` flag, so the one engine setting controls both sides and there is nothing to set on the web app. With it off, the system behaves exactly as before: real Paystack, real offer-and-accept.
 
@@ -21,10 +23,12 @@ The flag lives on the Engine (`DEMO_MODE`). The web app follows it: the checkout
 - [x] **DEMO-2** With `DEMO_MODE` on, a pickup ready for dispatch is assigned to the best available rider immediately, through the `offer sent` then `offer accepted` transitions, with no rider action. When no rider is available it retries, as normal dispatch does.
 - [x] **DEMO-3** With `DEMO_MODE` off (the default), payment and dispatch behave exactly as in production: real Paystack charge, offer sent to a rider who must accept.
 - [x] **DEMO-4** The web app skips the Paystack window when the checkout response reports demo mode, confirming the simulated payment directly. The engine flag is the only switch.
+- [x] **DEMO-5** With `DEMO_MODE` on, dispatch ignores the GPS-freshness and distance gates, so the nearest on-duty rider is assigned regardless of how stale the fix is or how far the rider is. With the flag off, both gates apply as before.
+- [x] **DEMO-6** With `DEMO_MODE` on, a household whose home maps to no zone sees the busiest seeded zone's board instead of an empty one. With the flag off, a home with no zone returns no board, as before.
 
 ## Verify
 
-Backend: `uv run pytest tests/test_demo_mode.py`. Covers payment auto-confirm and ledger hold (DEMO-1), immediate assignment through the transition table (DEMO-2), and that with the flag off the offer-and-accept path is unchanged (DEMO-3).
+Backend: `uv run pytest tests/test_demo_mode.py`. Covers payment auto-confirm and ledger hold (DEMO-1), immediate assignment through the transition table (DEMO-2), that with the flag off the offer-and-accept path is unchanged (DEMO-3), that demo dispatch assigns a far rider with a stale fix (DEMO-5), and that a zoneless home still gets a board in demo mode (DEMO-6).
 
 Frontend: `npm run lint && npm run typecheck && npm test && npm run build`. The payment screen confirms directly when the checkout response reports demo mode (DEMO-4).
 
