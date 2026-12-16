@@ -22,7 +22,7 @@ The rules the product enforces: fees, who gets paid when, limits on supervisors,
 | Rider pay per verified kg | GH₵ 1, paid by the platform (`RIDER_PAY_PESEWAS_PER_KG`) |
 | Heaviest pickup | 25 kg (`PLASTIC_MAX_WEIGHT_G`) |
 | A supervisor checks the weight first | Above 10 kg, or above 5 kg when the household took the photo for a feature-phone rider (`PLASTIC_REVIEW_ABOVE_G`, `PLASTIC_HOUSEHOLD_REVIEW_ABOVE_G`) |
-| Requests per household | 2 a day, one open at a time (`PLASTIC_PICKUPS_PER_DAY`) |
+| Requests per household | 5 a day, one open at a time (`PLASTIC_PICKUPS_PER_DAY`) |
 | When points count | Pending until the household gives its PIN |
 | Vouchers | Valid 30 days. Unused points come back (`VOUCHER_VALID_DAYS`) |
 | Leaderboard | A household's name appears only after it accepts the leaderboard notice. Supervisors can remove a name |

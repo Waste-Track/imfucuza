@@ -14,6 +14,12 @@ Decisions and the reasons for them, newest first, plus questions still open. Add
 
 ## Decisions
 
+### 2026-12: Riders can cancel a job, and households get 5 plastic pickups a day
+
+- A rider can cancel any time before the PIN step. The pickup goes back to dispatch rather than being cancelled, so the household doesn't have to request and pay again. The dispatch window restarts from the cancel.
+- Cancels need a reason but have no limit or flag. With 5 to 10 riders, a cap would strand jobs. The reason log is enough to spot patterns in the pilot.
+- The plastic cap went from 2 to 5 a day, still one open at a time. 2 was too low for households sorting plastic through the day. It is still a setting.
+
 ### 2026-11: Spec-driven development
 
 Work starts from `spec/`: mission, roadmap, policy, tech stack, threat model and one spec per feature, each requirement with a permanent ID. AI agents and people follow the same loop, set out in `AGENTS.md`. The design notes (`engine-design.md`, `engine-plan.md`) and threat model that code comments cited were never committed. The comments now point at the feature specs, and the threat model was rebuilt from the code in `threat-model.md`.
