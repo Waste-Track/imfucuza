@@ -47,6 +47,7 @@ Environment variables, read by `app/config.py`. With `ENVIRONMENT=local` (the de
 | `VERIFY_ACCEPT_AT`, `VERIFY_REJECT_AT`, `VERIFICATION_POLICY_VERSION` | Optional. Classifier confidence needed to accept (0.90) or reject (0.80). Change the version with the thresholds |
 | `PAYOUT_HOLD_S`, `PAYOUT_SECOND_APPROVAL_PESEWAS` | Optional. How long rider earnings wait for disputes (48 h), and the daily amount per rider above which a second supervisor approves a payout (GHS 200) |
 | `DEMO_MODE` | Optional, off by default. `true` simulates payment (no real Paystack charge) and auto-assigns the best available rider, for pilots and testers. It also ignores the dispatch distance and GPS-freshness gates and falls back to a populated leaderboard zone, so the demo works wherever a tester stands. The web app follows it through the checkout response, so this is the only switch. Turn off before a real launch. See [`../spec/features/demo-mode/spec.md`](../spec/features/demo-mode/spec.md) |
+| `DEMO_RIDER_PHONE` | Optional. With `DEMO_MODE` on, every pickup goes to the rider with this number (for example `233200000002`), even off duty, far away or on another job, so a demo runs on one rider phone. Ignored with demo mode off |
 
 Supabase Auth settings the Engine relies on, locally in `supabase/config.toml` and on each hosted project:
 

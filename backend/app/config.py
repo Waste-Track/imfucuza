@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     # Demo mode (pilots and testers): simulate payment and auto-assign the best
     # available rider. Off everywhere by default. See spec/features/demo-mode.
     demo_mode: bool = False
+    # With demo mode on, send every pickup to this rider's number (DEMO-8).
+    demo_rider_phone: str | None = None
 
     # Providers. "fake" keeps everything in memory, for tests and local work.
     payment_provider: Literal["fake", "paystack"] = "fake"
