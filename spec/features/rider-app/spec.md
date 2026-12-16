@@ -18,7 +18,7 @@ Smartphone riders need to see jobs, find the household, do the pickup and know w
 
 ## Requirements
 
-- [x] **RDR-1** A rider can apply in the app and waits as pending, with no offers, until approved.
+- [x] **RDR-1** A rider can apply in the app and waits as pending, with no offers, until approved. (In demo mode the application is approved on the spot, see [demo mode](../demo-mode/spec.md) DEMO-7.)
 - [x] **RDR-2** An approved rider is on duty and shares their location as soon as the app opens. "Take a break" stops offers.
 - [x] **RDR-3** A rider can take a job from offer to PIN in the app.
 - [x] **RDR-4** History and earnings match the ledger, and history shows no addresses or phone numbers (threat model T12).

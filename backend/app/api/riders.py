@@ -42,7 +42,8 @@ class RiderApplication(BaseModel):
 @router.put("/riders/me", status_code=201)
 async def apply(body: RiderApplication, conn: ConnDep, principal: PrincipalDep) -> dict:
     """A smartphone rider applies. A supervisor approves the application
-    (PUT /v1/admin/riders/{id}/status) before any offers come."""
+    (PUT /v1/admin/riders/{id}/status) before any offers come. In demo mode the
+    application is approved on the spot (DEMO-7)."""
     if body.consent_version != get_settings().consent_version:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -60,7 +61,7 @@ async def apply(body: RiderApplication, conn: ConnDep, principal: PrincipalDep) 
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
     try:
-        rider_id = await people.apply_as_rider(
+        rider_id, rider_status = await people.apply_as_rider(
             conn,
             auth_user_id=principal.auth_user_id,
             phone_e164=phone,
@@ -74,7 +75,7 @@ async def apply(body: RiderApplication, conn: ConnDep, principal: PrincipalDep) 
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail="this phone number is already registered"
         ) from exc
-    return {"rider_id": rider_id, "status": "pending"}
+    return {"rider_id": rider_id, "status": rider_status}
 
 
 class Duty(BaseModel):
