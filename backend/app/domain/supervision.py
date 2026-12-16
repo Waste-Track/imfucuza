@@ -855,7 +855,7 @@ async def _pickup(conn: Conn, pickup_id: UUID) -> dict[str, Any]:
         """
         select p.id, p.status, p.version, p.assigned_rider_id,
                h.user_id as household_user_id, r.user_id as rider_user_id,
-               coalesce(p.paid_at, p.requested_at)
+               coalesce(p.dispatch_restarted_at, p.paid_at, p.requested_at)
                  < now() - make_interval(secs => %s) as window_closing
           from engine.pickup_requests p
           join engine.households h on h.id = p.household_id

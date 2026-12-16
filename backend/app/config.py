@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     plastic_review_above_g: int = Field(10_000, gt=0)
     # Lower when the household took the photo for a feature-phone rider.
     plastic_household_review_above_g: int = Field(5_000, gt=0)
-    plastic_pickups_per_day: int = Field(2, gt=0)
+    plastic_pickups_per_day: int = Field(5, gt=0)
     # Share of auto-accepted plastic sent to the review queue as an audit sample,
     # so false accepts can be measured (MON-2, signal S3).
     audit_sample_rate: float = Field(0.10, ge=0, le=1)

@@ -1,6 +1,6 @@
 import re
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
@@ -300,6 +300,19 @@ def _payable_account(rider_id: UUID) -> str:
 async def arrive(pickup_id: UUID, body: Fix, conn: ConnDep, rider: RiderDep) -> dict:
     result = await pickup_flow.arrive(
         conn, pickup_id, rider_id=rider.rider_id, user_id=rider.user.id, fix=body.to_fix()
+    )
+    return {"status": result.status}
+
+
+class RiderCancel(BaseModel):
+    reason: Literal["vehicle_problem", "too_far", "emergency", "other"]
+
+
+@router.post("/pickups/{pickup_id}/rider-cancel")
+async def rider_cancel(pickup_id: UUID, body: RiderCancel, conn: ConnDep, rider: RiderDep) -> dict:
+    """Hand a job back before the PIN (RDR-7). The pickup goes back to dispatch."""
+    result = await pickup_flow.rider_cancel(
+        conn, pickup_id, rider_id=rider.rider_id, user_id=rider.user.id, reason=body.reason
     )
     return {"status": result.status}
 

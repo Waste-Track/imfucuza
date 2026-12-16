@@ -180,9 +180,13 @@ export const api = {
       method: "POST",
       json: { accept },
     }),
+  riderCancel: (pickupId: string, reason: RiderCancelReason) =>
+    request(`/v1/pickups/${pickupId}/rider-cancel`, { method: "POST", json: { reason } }),
   riderPin: (pickupId: string, pin: string) =>
     request(`/v1/pickups/${pickupId}/pin`, { method: "POST", json: { pin } }),
 };
+
+export type RiderCancelReason = "vehicle_problem" | "too_far" | "emergency" | "other";
 
 export type Fix = {
   lat: number;

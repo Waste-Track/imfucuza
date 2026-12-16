@@ -122,6 +122,10 @@ async def ranked_candidates(
                             where o.rider_id = r.id and o.response is null)
            and not exists (select 1 from engine.dispatch_offers o
                             where o.rider_id = r.id and o.pickup_id = %(pickup_id)s)
+           and not exists (select 1 from engine.events e
+                            where e.pickup_id = %(pickup_id)s
+                              and e.name = 'pickup.rider_cancelled'
+                              and e.payload->>'rider_id' = r.id::text)
         """,
         {
             "gps_fresh": gps_fresh,
@@ -149,15 +153,20 @@ async def ranked_candidates(
     return sorted(found, key=lambda c: (c.score, c.jobs_today, -c.idle_s))
 
 
-async def start(conn: Conn, pickup_id: UUID) -> None:
-    """Look for a rider now, and give up when the dispatch window closes."""
+async def start(conn: Conn, pickup_id: UUID, *, restarted_at: datetime | None = None) -> None:
+    """Look for a rider now, and give up when the dispatch window closes.
+    After a rider cancel, `restarted_at` gives the new window its own timer."""
+    payload = {"pickup_id": str(pickup_id)}
+    if restarted_at:
+        payload["restarted_at"] = restarted_at.isoformat()
     await jobs.enqueue(conn, "dispatch.next", {"pickup_id": str(pickup_id)})
     await jobs.enqueue(
         conn,
         "dispatch.expire",
-        {"pickup_id": str(pickup_id)},
+        payload,
         run_at=datetime.now(UTC) + timedelta(seconds=get_settings().dispatch_window_s),
-        dedupe_key=f"dispatch-expire:{pickup_id}",
+        dedupe_key=f"dispatch-expire:{pickup_id}"
+        + (f":{payload['restarted_at']}" if restarted_at else ""),
     )
 
 
@@ -170,7 +179,8 @@ async def dispatch_next(conn: Conn, payload: dict) -> None:
     cur = await conn.execute(
         """
         select p.status, p.version, p.offering, p.lat, p.lng, p.fee_pesewas, p.first_offered_at,
-               coalesce(p.paid_at, p.requested_at) as dispatch_since, h.user_id as household_user_id
+               coalesce(p.dispatch_restarted_at, p.paid_at, p.requested_at) as dispatch_since,
+               h.user_id as household_user_id
           from engine.pickup_requests p
           join engine.households h on h.id = p.household_id
          where p.id = %s
@@ -280,7 +290,16 @@ async def dispatch_next(conn: Conn, payload: dict) -> None:
 async def _window_job(conn: Conn, payload: dict) -> None:
     """The dispatch window's own timer, so a paid pickup can't wait in escrow
     forever if its dispatch.next chain ever breaks."""
-    await _end_window(conn, UUID(payload["pickup_id"]))
+    pickup_id = UUID(payload["pickup_id"])
+    cur = await conn.execute(
+        "select dispatch_restarted_at from engine.pickup_requests where id = %s", (pickup_id,)
+    )
+    restarted_at = (await cur.fetchone())["dispatch_restarted_at"]
+    mine = payload.get("restarted_at")
+    # A rider cancel restarted the window since this timer was set (DSP-7).
+    if restarted_at != (mine and datetime.fromisoformat(mine)):
+        return
+    await _end_window(conn, pickup_id)
 
 
 async def _end_window(conn: Conn, pickup_id: UUID) -> None:
