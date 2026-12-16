@@ -10,7 +10,7 @@ from uuid import UUID
 from app import jobs
 from app.config import Settings, get_settings
 from app.db import Conn
-from app.domain import events, notify, payments, pickups
+from app.domain import events, notify, payments, people, pickups
 from app.domain.pickups import Event, Offering, Status
 
 # Statuses in which a rider is busy with a pickup. Waiting for the household's
@@ -82,6 +82,10 @@ async def ranked_candidates(
     # is always a candidate, wherever and whenever anyone runs the demo. The
     # freshness window is ~100 years (not an arbitrarily huge number, which would
     # overflow timestamp arithmetic in make_interval below).
+    if settings.demo_mode and settings.demo_rider_phone:
+        pinned = await _demo_rider(conn, pickup_id, lat, lng, settings.demo_rider_phone)
+        if pinned:
+            return [pinned]
     demo_fresh_s = 100 * 365 * 24 * 3600
     gps_fresh = demo_fresh_s if settings.demo_mode else settings.gps_fresh_s
     self_fresh = demo_fresh_s if settings.demo_mode else settings.self_report_fresh_s
@@ -151,6 +155,46 @@ async def ranked_candidates(
                 )
             )
     return sorted(found, key=lambda c: (c.score, c.jobs_today, -c.idle_s))
+
+
+async def _demo_rider(
+    conn: Conn, pickup_id: UUID, lat: float, lng: float, phone: str
+) -> Candidate | None:
+    """The rider every demo pickup goes to (DEMO-8), whatever their duty, location
+    or current jobs. Falls back to normal ranking if they can't take this one."""
+    cur = await conn.execute(
+        """
+        select r.id as rider_id, r.user_id, r.channel, l.lat, l.lng,
+               coalesce(l.source, 'gps') as source,
+               coalesce(extract(epoch from now() - l.received_at)::int, 0) as location_age_s
+          from engine.riders r
+          join engine.users u on u.id = r.user_id
+          left join lateral (
+              select lat, lng, source, received_at from engine.rider_locations
+               where rider_id = r.id order by received_at desc limit 1
+          ) l on true
+         where u.phone_e164 = %(phone)s and u.status = 'active'
+           and not exists (select 1 from engine.events e
+                            where e.pickup_id = %(pickup_id)s
+                              and e.name = 'pickup.rider_cancelled'
+                              and e.payload->>'rider_id' = r.id::text)
+        """,
+        {"phone": people.normalize_msisdn(phone), "pickup_id": pickup_id},
+    )
+    row = await cur.fetchone()
+    if row is None:
+        return None
+    distance = 0 if row["lat"] is None else round(haversine_m(lat, lng, row["lat"], row["lng"]))
+    return Candidate(
+        rider_id=row["rider_id"],
+        user_id=row["user_id"],
+        channel=row["channel"],
+        distance_m=distance,
+        location_source=row["source"],
+        location_age_s=row["location_age_s"],
+        jobs_today=0,
+        idle_s=0,
+    )
 
 
 async def start(conn: Conn, pickup_id: UUID, *, restarted_at: datetime | None = None) -> None:

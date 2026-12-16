@@ -1,4 +1,4 @@
-"""Demo mode (DEMO-1 through DEMO-7).
+"""Demo mode (DEMO-1 through DEMO-8).
 
 Demo mode simulates payment and auto-assigns the best available rider, so the
 household flow completes end to end for pilots and testers. These drive a
@@ -202,3 +202,38 @@ def test_demo_approves_a_rider_signup_on_the_spot(world, monkeypatch):
     # Approved, so they can go on duty right away, which a pending rider cannot.
     duty = world.client.put("/v1/riders/me/duty", headers=rider.headers, json={"on_duty": True})
     assert duty.status_code == 200, duty.text
+
+
+def test_demo_sends_every_pickup_to_the_pinned_rider(world, monkeypatch):
+    """DEMO-8: with DEMO_RIDER_PHONE set, every pickup goes to that rider, even
+    off duty, far away and already on a job, ahead of a nearer rider."""
+    pinned = world.rider(offset(HOME, 20_000))
+    world.rider(offset(HOME, 200))
+    world.db.run(
+        "update engine.riders set on_duty = false where user_id ="
+        " (select id from engine.users where phone_e164 = %s)",
+        pinned.phone,
+    )
+    monkeypatch.setenv("DEMO_RIDER_PHONE", pinned.phone.lstrip("+"))
+    _enable_demo(world, monkeypatch)
+    pinned_id = world.db.one(
+        "select r.id from engine.riders r join engine.users u on u.id = r.user_id"
+        " where u.phone_e164 = %s",
+        pinned.phone,
+    )["id"]
+
+    assigned = []
+    for _ in range(2):
+        household = world.household()
+        pickup_id = world.request_pickup(household)
+        world.client.post(
+            f"/v1/pickups/{pickup_id}/payment", headers=household.headers, json={"network": "mtn"}
+        )
+        world.tick()
+        assigned.append(
+            world.db.one(
+                "select assigned_rider_id from engine.pickup_requests where id = %s", pickup_id
+            )["assigned_rider_id"]
+        )
+
+    assert assigned == [pinned_id, pinned_id]
