@@ -70,6 +70,24 @@ async def register(body: HouseholdProfile, conn: ConnDep, principal: PrincipalDe
     return {"user_id": user.id, "household_id": household_id}
 
 
+class HomeLocation(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+
+
+@router.put("/households/me/location")
+async def save_home_location(body: HomeLocation, conn: ConnDep, household: HouseholdDep) -> dict:
+    """Save or replace where "my home address" pickups go (ACC-7)."""
+    await people.save_home_location(
+        conn,
+        household_id=household.household_id,
+        user_id=household.user.id,
+        lat=body.lat,
+        lng=body.lng,
+    )
+    return {"home_location_saved": True}
+
+
 class PickupRequest(BaseModel):
     offering: Literal["refuse", "plastic"] = "refuse"
     # Plastic only: what the household says it is handing over.

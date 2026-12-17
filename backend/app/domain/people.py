@@ -219,6 +219,20 @@ async def household_id_for(conn: Conn, user_id: UUID) -> UUID | None:
     return row["id"] if row else None
 
 
+async def save_home_location(
+    conn: Conn, *, household_id: UUID, user_id: UUID, lat: float, lng: float
+) -> None:
+    """Save or replace a household's home location, where its home pickups go (ACC-7)."""
+    await conn.execute(
+        "update engine.households set lat = %s, lng = %s where id = %s",
+        (lat, lng, household_id),
+    )
+    # The point itself stays in the households table, not in the event log.
+    await events.record(
+        conn, "household.home_location_saved", actor_type="household", actor_id=user_id
+    )
+
+
 async def rider_id_for(conn: Conn, user_id: UUID) -> UUID | None:
     cur = await conn.execute("select id from engine.riders where user_id = %s", (user_id,))
     row = await cur.fetchone()
