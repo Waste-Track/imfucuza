@@ -5,15 +5,21 @@ import { api, ApiError } from "../../lib/api";
 import { cedis, PLASTIC_LABELS } from "../../lib/format";
 import { currentFix } from "../../lib/geo";
 import type { Offering, PlasticType } from "../../lib/types";
-import { useMe } from "../../session";
+import { useSession } from "../../session";
 
 export function NewRequest() {
-  const me = useMe();
+  const { me: maybeMe, refreshMe } = useSession();
+  if (!maybeMe) throw new Error("NewRequest before /v1/me loaded");
+  const me = maybeMe;
+  // A household that registered without GPS has nowhere for "my home address"
+  // to go, so ask for where it is now instead (ACC-8).
+  const homeSaved = me.home_location_saved !== false;
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const offering: Offering = params.get("type") === "plastic" ? "plastic" : "refuse";
   const [declared, setDeclared] = useState<PlasticType>("pet");
-  const [where, setWhere] = useState<"home" | "here">("home");
+  const [where, setWhere] = useState<"home" | "here">(homeSaved ? "home" : "here");
+  const [saveAsHome, setSaveAsHome] = useState(true);
   // One key per visit to this screen, so a retried tap never creates two pickups.
   const [key] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
@@ -24,6 +30,10 @@ export function NewRequest() {
     setError(undefined);
     try {
       const location = where === "here" ? await currentFix() : undefined;
+      if (location && !homeSaved && saveAsHome) {
+        await api.saveHomeLocation({ lat: location.lat, lng: location.lng });
+        void refreshMe();
+      }
       const pickup = await api.requestPickup(
         {
           offering,
@@ -83,13 +93,28 @@ export function NewRequest() {
       <fieldset className="field">
         <legend>Where</legend>
         <label className="check">
-          <input type="radio" name="where" checked={where === "home"} onChange={() => setWhere("home")} />
-          <span>My home address</span>
+          <input
+            type="radio"
+            name="where"
+            checked={where === "home"}
+            disabled={!homeSaved}
+            onChange={() => setWhere("home")}
+          />
+          <span>
+            My home address
+            {!homeSaved && <span className="hint"> (we don't have your home location yet)</span>}
+          </span>
         </label>
         <label className="check">
           <input type="radio" name="where" checked={where === "here"} onChange={() => setWhere("here")} />
           <span>Where I am now (uses GPS)</span>
         </label>
+        {!homeSaved && where === "here" && (
+          <label className="check">
+            <input type="checkbox" checked={saveAsHome} onChange={(e) => setSaveAsHome(e.target.checked)} />
+            <span>I'm at home: save this as my home location</span>
+          </label>
+        )}
       </fieldset>
 
       {offering === "refuse" ? (

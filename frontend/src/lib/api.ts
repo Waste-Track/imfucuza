@@ -97,6 +97,11 @@ export const api = {
     lat?: number;
     lng?: number;
   }) => request<{ household_id: string }>("/v1/households/me", { method: "PUT", json: body }),
+  saveHomeLocation: (location: { lat: number; lng: number }) =>
+    request<{ home_location_saved: boolean }>("/v1/households/me/location", {
+      method: "PUT",
+      json: location,
+    }),
   requestPickup: (
     body: { offering: "refuse" | "plastic"; declared_type?: string; lat?: number; lng?: number },
     idempotencyKey: string,

@@ -67,7 +67,9 @@ async def create(
     if lat is None or lng is None:
         lat, lng = home["lat"], home["lng"]
     if lat is None or lng is None:
-        raise ValueError("a pickup needs a location: send one or save it on your profile")
+        raise ValueError(
+            "we don't have your home location yet: use where you are now, or save it under Account"
+        )
     if offering is Offering.PLASTIC:
         if declared_type not in settings.points_per_kg:
             raise ValueError(f"say which plastic: {', '.join(settings.points_per_kg)}")

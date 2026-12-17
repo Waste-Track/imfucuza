@@ -32,6 +32,8 @@ Supervisors are added in the database, once per person, and linked on their firs
 - [x] **ACC-4** Sign-in codes go out through mNotify on hosted projects, and the SMS hook rejects unsigned calls (threat model T10).
 - [x] **ACC-5** The consent version and channel are stored with every account.
 - [ ] **ACC-6** Admins can add supervisors from the console.
+- [x] **ACC-7** `GET /v1/me` tells a household whether its home location is saved (`home_location_saved`), and a household can save or replace it with `PUT /v1/households/me/location`. Found by a tester on 16 Dec 2026, whose home location wasn't saved and who couldn't save it afterwards.
+- [x] **ACC-8** A household with no saved home location isn't offered a pickup "at my home address" that the Engine will refuse. The new-request screen asks for its GPS location instead and saves it as home unless the household unticks that. The Account screen shows whether the home location is saved and can save it.
 
 ## Verify
 
@@ -40,14 +42,14 @@ cd backend && uv run pytest tests/test_auth.py tests/test_me.py tests/test_peopl
 ```
 
 ```bash
-cd frontend && npx vitest run src/App.test.tsx src/screens/Landing.test.tsx
+cd frontend && npx vitest run src/App.test.tsx src/screens/Landing.test.tsx src/screens/household/NewRequest.test.tsx
 ```
 
 Name new tests after the requirement they check, or cite its ID in the test's docstring.
 
 ## Code
 
-`backend/app/api/me.py`, `backend/app/domain/people.py`, `backend/app/auth.py`, `backend/app/api/webhooks.py` (SMS hook), `frontend/src/session.tsx`, `frontend/src/App.tsx`, `frontend/src/screens/Landing.tsx`, `SignIn.tsx`, `Welcome.tsx`.
+`backend/app/api/me.py`, `backend/app/domain/people.py`, `backend/app/auth.py`, `backend/app/api/webhooks.py` (SMS hook), `frontend/src/session.tsx`, `frontend/src/App.tsx`, `frontend/src/screens/Landing.tsx`, `SignIn.tsx`, `Welcome.tsx`, `Account.tsx`, `household/NewRequest.tsx`.
 
 ## Open work
 

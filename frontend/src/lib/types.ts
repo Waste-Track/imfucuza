@@ -11,6 +11,8 @@ export type Me = {
   household_id: string | null;
   rider_id: string | null;
   on_duty: boolean | null;
+  // Households only: whether "my home address" pickups have a location to go to (ACC-7).
+  home_location_saved?: boolean | null;
   consent_version: string;
   leaderboard_consent_version: string;
   refuse_fee_pesewas: number;
