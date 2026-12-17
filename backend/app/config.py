@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     # Demo mode (pilots and testers): simulate payment and auto-assign the best
     # available rider. Off everywhere by default. See spec/features/demo-mode.
     demo_mode: bool = False
+    # With demo mode on, send every pickup to this rider's number (DEMO-8).
+    demo_rider_phone: str | None = None
 
     # Providers. "fake" keeps everything in memory, for tests and local work.
     payment_provider: Literal["fake", "paystack"] = "fake"
@@ -69,7 +71,7 @@ class Settings(BaseSettings):
     plastic_review_above_g: int = Field(10_000, gt=0)
     # Lower when the household took the photo for a feature-phone rider.
     plastic_household_review_above_g: int = Field(5_000, gt=0)
-    plastic_pickups_per_day: int = Field(2, gt=0)
+    plastic_pickups_per_day: int = Field(5, gt=0)
     # Share of auto-accepted plastic sent to the review queue as an audit sample,
     # so false accepts can be measured (MON-2, signal S3).
     audit_sample_rate: float = Field(0.10, ge=0, le=1)

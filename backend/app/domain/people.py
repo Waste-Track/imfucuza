@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from uuid import UUID
 
+from app.config import get_settings
 from app.db import Conn
 from app.domain import events
 
@@ -180,18 +181,21 @@ async def apply_as_rider(
     tricycle_plate: str,
     work_area: str,
     consent_version: str,
-) -> UUID:
+) -> tuple[UUID, str]:
     """A rider applies in the PWA. The account stays pending, so it gets no
-    offers and no rider routes, until a supervisor approves it."""
+    offers and no rider routes, until a supervisor approves it. In demo mode
+    (DEMO-7) it is approved on the spot, so testers get on duty with no
+    supervisor. Returns the rider id and the status the account landed in."""
+    status = "active" if get_settings().demo_mode else "pending"
     cur = await conn.execute(
         """
         insert into engine.users
             (auth_user_id, role, phone_e164, name, status,
              consent_version, consent_at, consent_channel)
-        values (%s, 'rider', %s, %s, 'pending', %s, now(), 'pwa')
+        values (%s, 'rider', %s, %s, %s, %s, now(), 'pwa')
         returning id
         """,
-        (auth_user_id, phone_e164, name, consent_version),
+        (auth_user_id, phone_e164, name, status, consent_version),
     )
     user_id = (await cur.fetchone())["id"]
     cur = await conn.execute(
@@ -208,9 +212,9 @@ async def apply_as_rider(
         "rider.applied",
         actor_type="rider",
         actor_id=user_id,
-        payload={"rider_id": str(rider_id)},
+        payload={"rider_id": str(rider_id), "status": status},
     )
-    return rider_id
+    return rider_id, status
 
 
 async def household_id_for(conn: Conn, user_id: UUID) -> UUID | None:

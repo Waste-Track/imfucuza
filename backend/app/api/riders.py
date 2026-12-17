@@ -1,6 +1,6 @@
 import re
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
@@ -42,7 +42,8 @@ class RiderApplication(BaseModel):
 @router.put("/riders/me", status_code=201)
 async def apply(body: RiderApplication, conn: ConnDep, principal: PrincipalDep) -> dict:
     """A smartphone rider applies. A supervisor approves the application
-    (PUT /v1/admin/riders/{id}/status) before any offers come."""
+    (PUT /v1/admin/riders/{id}/status) before any offers come. In demo mode the
+    application is approved on the spot (DEMO-7)."""
     if body.consent_version != get_settings().consent_version:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -60,7 +61,7 @@ async def apply(body: RiderApplication, conn: ConnDep, principal: PrincipalDep) 
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
     try:
-        rider_id = await people.apply_as_rider(
+        rider_id, rider_status = await people.apply_as_rider(
             conn,
             auth_user_id=principal.auth_user_id,
             phone_e164=phone,
@@ -74,7 +75,7 @@ async def apply(body: RiderApplication, conn: ConnDep, principal: PrincipalDep) 
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail="this phone number is already registered"
         ) from exc
-    return {"rider_id": rider_id, "status": "pending"}
+    return {"rider_id": rider_id, "status": rider_status}
 
 
 class Duty(BaseModel):
@@ -299,6 +300,19 @@ def _payable_account(rider_id: UUID) -> str:
 async def arrive(pickup_id: UUID, body: Fix, conn: ConnDep, rider: RiderDep) -> dict:
     result = await pickup_flow.arrive(
         conn, pickup_id, rider_id=rider.rider_id, user_id=rider.user.id, fix=body.to_fix()
+    )
+    return {"status": result.status}
+
+
+class RiderCancel(BaseModel):
+    reason: Literal["vehicle_problem", "too_far", "emergency", "other"]
+
+
+@router.post("/pickups/{pickup_id}/rider-cancel")
+async def rider_cancel(pickup_id: UUID, body: RiderCancel, conn: ConnDep, rider: RiderDep) -> dict:
+    """Hand a job back before the PIN (RDR-7). The pickup goes back to dispatch."""
+    result = await pickup_flow.rider_cancel(
+        conn, pickup_id, rider_id=rider.rider_id, user_id=rider.user.id, reason=body.reason
     )
     return {"status": result.status}
 

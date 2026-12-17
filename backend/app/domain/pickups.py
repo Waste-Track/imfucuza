@@ -80,6 +80,8 @@ class Event(StrEnum):
     DISPUTE_REFUNDED = "dispute_refunded"
     SUPERVISOR_ASSIGNED = "supervisor_assigned"
     SUPERVISOR_REDISPATCHED = "supervisor_redispatched"
+    # The rider hands the job back before the PIN: it goes back to dispatch.
+    RIDER_CANCELLED = "rider_cancelled"
     CANCELLED_BY_SUPERVISOR = "cancelled_by_supervisor"
 
 
@@ -137,6 +139,13 @@ _RULES: list[tuple[tuple[Status, ...], Event, Status, frozenset[Offering]]] = [
     ((Status.DISPUTED,), Event.DISPUTE_REFUNDED, Status.REFUNDED, BOTH),
     ((Status.PENDING_DISPATCH, Status.ASSIGNED), Event.SUPERVISOR_ASSIGNED, Status.ASSIGNED, BOTH),
     ((Status.ASSIGNED,), Event.SUPERVISOR_REDISPATCHED, Status.PENDING_DISPATCH, BOTH),
+    (
+        (Status.ASSIGNED, Status.ARRIVED, Status.LOCATION_ISSUE),
+        Event.RIDER_CANCELLED,
+        Status.PENDING_DISPATCH,
+        BOTH,
+    ),
+    ((Status.RIDER_REVIEW,), Event.RIDER_CANCELLED, Status.PENDING_DISPATCH, PLASTIC),
     ((Status.AWAITING_PAYMENT,), Event.CANCELLED_BY_SUPERVISOR, Status.CANCELLED, REFUSE),
     (SUPERVISOR_CANCELLABLE, Event.CANCELLED_BY_SUPERVISOR, Status.CANCELLED, BOTH),
     (
@@ -190,6 +199,7 @@ _UPDATABLE = frozenset(
         "arrived_at",
         "collected_at",
         "completed_at",
+        "dispatch_restarted_at",
     }
 )
 # Pass as a `changes` value to set a timestamp column to the database's now().

@@ -5,10 +5,10 @@ import { PhotoCapture } from "../../components/PhotoCapture";
 import { PinPad } from "../../components/PinPad";
 import { RiderMap } from "../../components/RiderMap";
 import { Alert, Button, ButtonLink, Card, Field, Loading, Screen } from "../../components/ui";
-import { api, ApiError } from "../../lib/api";
+import { api, ApiError, type RiderCancelReason } from "../../lib/api";
 import { cedis, kg, PLASTIC_LABELS } from "../../lib/format";
 import { currentFix, directionsUrl } from "../../lib/geo";
-import type { JobView } from "../../lib/types";
+import type { JobView, PickupStatus } from "../../lib/types";
 import { usePoll } from "../../lib/usePoll";
 import { useDuty } from "./duty";
 import { jobHeadline } from "./jobStatus";
@@ -16,9 +16,22 @@ import { jobHeadline } from "./jobStatus";
 export function RiderJob() {
   const { id = "" } = useParams();
   const [finished, setFinished] = useState(false);
+  const [handedBack, setHandedBack] = useState(false);
   const { data: jobs, error, reload } = usePoll(api.jobs, 5_000);
   const job = jobs?.find((j) => j.pickup_id === id);
   const { position } = useDuty();
+
+  if (handedBack) {
+    return (
+      <Screen title="Job" back="/">
+        <Card>
+          <strong className="big">Job handed back</strong>
+          <p>We're finding the household another rider.</p>
+        </Card>
+        <ButtonLink to="/">Back to jobs</ButtonLink>
+      </Screen>
+    );
+  }
 
   if (finished || (jobs && !job)) {
     return (
@@ -50,6 +63,9 @@ export function RiderJob() {
       <RiderMap me={position} pins={[{ lat: job.lat, lng: job.lng, label: "Pickup" }]} height={220} />
       <JobCard job={job} />
       <Step job={job} onChange={reload} onFinished={() => setFinished(true)} />
+      {CANCELLABLE.includes(job.status) && (
+        <CancelJob pickupId={job.pickup_id} onDone={() => setHandedBack(true)} />
+      )}
     </Screen>
   );
 }
@@ -247,5 +263,62 @@ function RiderReview({ job, onDone }: { job: JobView; onDone: () => void }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+// Before the PIN, but not while the photo is being checked (RDR-7).
+const CANCELLABLE: PickupStatus[] = ["assigned", "arrived", "location_issue", "rider_review"];
+
+const CANCEL_REASONS: { value: RiderCancelReason; label: string }[] = [
+  { value: "vehicle_problem", label: "Tricycle problem" },
+  { value: "too_far", label: "Too far away" },
+  { value: "emergency", label: "Emergency" },
+  { value: "other", label: "Something else" },
+];
+
+function CancelJob({ pickupId, onDone }: { pickupId: string; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<RiderCancelReason>();
+  const { busy, error, run } = useAction(onDone);
+
+  if (!open) {
+    return (
+      <Button variant="quiet" onClick={() => setOpen(true)}>
+        Can't do this job
+      </Button>
+    );
+  }
+  return (
+    <Card>
+      <fieldset className="field">
+        <legend>Why can't you do it?</legend>
+        {CANCEL_REASONS.map((r) => (
+          <label className="check" key={r.value}>
+            <input
+              type="radio"
+              name="cancel-reason"
+              checked={reason === r.value}
+              onChange={() => setReason(r.value)}
+            />
+            <span>{r.label}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="hint">The job goes to another rider. You won't be paid for it.</p>
+      {error && <Alert>{error}</Alert>}
+      <div className="stack-row">
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          Keep the job
+        </Button>
+        <Button
+          variant="danger"
+          busy={busy}
+          disabled={!reason}
+          onClick={() => reason && run(() => api.riderCancel(pickupId, reason))}
+        >
+          Hand it back
+        </Button>
+      </div>
+    </Card>
   );
 }

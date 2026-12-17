@@ -14,6 +14,7 @@ A pickup is only useful if a rider takes it quickly. The pilot has 5 to 10 rider
 3. App riders get the offer in the app and have 90 seconds to accept. USSD riders get an SMS and have 5 minutes.
 4. A decline or timeout moves the offer to the next rider. Rounds repeat every 3 minutes until a rider accepts or 45 minutes pass.
 5. A supervisor can assign a rider or send the pickup back to dispatch at any time.
+6. If the rider cancels before the PIN step, the pickup goes back to dispatch with a fresh 45 minutes, and the household gets an SMS.
 
 ## Rules
 
@@ -31,11 +32,12 @@ A pickup is only useful if a rider takes it quickly. The pilot has 5 to 10 rider
 - [x] **DSP-4** Supervisors can assign a rider and redispatch.
 - [x] **DSP-5** Self-reported locations are rate-limited and count as less precise (threat model T9).
 - [x] **DSP-6** Every dispatch round is logged in full.
+- [x] **DSP-7** A pickup a rider cancelled goes back to dispatch and is never offered to that rider again. Its 45-minute window starts again from the cancel, so a late cancel isn't refunded on the spot. The household keeps its request and payment and gets an SMS. If no rider takes it in time, it expires and is refunded as in DSP-3 (threat model T16).
 
 ## Verify
 
 ```bash
-cd backend && uv run pytest tests/test_refuse_pickup_guards.py tests/test_refuse_pickup_paths.py tests/test_supervisor.py tests/test_jobs.py
+cd backend && uv run pytest tests/test_refuse_pickup_guards.py tests/test_refuse_pickup_paths.py tests/test_supervisor.py tests/test_jobs.py tests/test_rider_cancel.py
 ```
 
 Name new tests after the requirement they check, or cite its ID in the test's docstring.

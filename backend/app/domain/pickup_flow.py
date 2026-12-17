@@ -162,6 +162,58 @@ async def cancel(conn: Conn, pickup_id: UUID, *, household_id: UUID, user_id: UU
     return await payments.start_refund(conn, pickup_id)
 
 
+async def rider_cancel(
+    conn: Conn, pickup_id: UUID, *, rider_id: UUID, user_id: UUID, reason: str
+) -> pickups.Transitioned:
+    """The rider hands the job back before the PIN (RDR-7). It goes back to
+    dispatch with a fresh window, never to this rider again (DSP-7, threat model T16)."""
+    pickup = await assigned_to(conn, pickup_id, rider_id)
+    if pickup["status"] == Status.VERIFYING:
+        raise pickups.InvalidTransition("the photo is being checked: try again in a moment")
+    if pickup["status"] == Status.AWAITING_PIN:
+        raise pickups.InvalidTransition("the PIN step has started: call a supervisor")
+    result = await pickups.apply(
+        conn,
+        pickup_id,
+        Event.RIDER_CANCELLED,
+        expected_version=pickup["version"],
+        actor_type="rider",
+        actor_id=user_id,
+        # Undo everything the rider's visit wrote, so the next rider starts clean.
+        changes={
+            "assigned_rider_id": None,
+            "assigned_at": None,
+            "arrived_at": None,
+            "collected_at": None,
+            "weight_g": None,
+            "points_due": None,
+            "rider_pay_pesewas": None,
+            "verification_outcome": "none",
+            "dispatch_restarted_at": pickups.NOW,
+        },
+        payload={"rider_id": str(rider_id), "reason": reason},
+    )
+    cur = await conn.execute(
+        """
+        select p.dispatch_restarted_at, h.user_id as household_user_id
+          from engine.pickup_requests p
+          join engine.households h on h.id = p.household_id
+         where p.id = %s
+        """,
+        (pickup_id,),
+    )
+    row = await cur.fetchone()
+    await dispatch.start(conn, pickup_id, restarted_at=row["dispatch_restarted_at"])
+    await notify.queue_sms(
+        conn,
+        user_id=row["household_user_id"],
+        pickup_id=pickup_id,
+        template="rider_cancelled",
+        text="Imfucuza: your rider can't make it. We're finding you another one.",
+    )
+    return result
+
+
 async def arrive(
     conn: Conn,
     pickup_id: UUID,
